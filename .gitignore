@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+v2env/
+
+# Datasets / generated files
+*.jsonl
+*_generated.json
+*_temp/
+verification_temp/
+verification_no_mathlib/
+
+# Lean
+.lake/
+lake-packages/
+build/
+.lean/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log

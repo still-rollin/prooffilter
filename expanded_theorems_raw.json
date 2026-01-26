@@ -1,0 +1,1435 @@
+[
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_assoc",
+    "stmt": "\u2200 n m k : Nat, (n + m) + k = n + (m + k)",
+    "gold": [
+      "intros",
+      "simp [Nat.add_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_assoc",
+    "stmt": "\u2200 n m k : Nat, (n * m) * k = n * (m * k)",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.pred_succ",
+    "stmt": "\u2200 n : Nat, Nat.pred (Nat.succ n) = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.succ_inj",
+    "stmt": "\u2200 a b : Nat, Nat.succ a = Nat.succ b \u2192 a = b",
+    "gold": [
+      "intros",
+      "apply Nat.succ.inj",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "simp [Nat.add_comm]"
+    ]
+  },
+  {
+    "name": "Nat.mul_comm",
+    "stmt": "\u2200 n m : Nat, n * m = m * n",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_comm]"
+    ]
+  },
+  {
+    "name": "Nat.add_assoc",
+    "stmt": "\u2200 n m k : Nat, (n + m) + k = n + (m + k)",
+    "gold": [
+      "intros",
+      "simp [Nat.add_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.mul_assoc",
+    "stmt": "\u2200 n m k : Nat, (n * m) * k = n * (m * k)",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.add_succ",
+    "stmt": "\u2200 n m : Nat, n + Nat.succ m = Nat.succ (n + m)",
+    "gold": [
+      "intros",
+      "rfl"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 (\u03b1 : Type) (l : List \u03b1), l ++ [] = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 (\u03b1 : Type) (l : List \u03b1), [] ++ l = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_assoc",
+    "stmt": "\u2200 (\u03b1 : Type) (l1 l2 l3 : List \u03b1), (l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Prop.iff_refl",
+    "stmt": "\u2200 a : Prop, a \u2194 a",
+    "gold": [
+      "intro",
+      "constructor",
+      "intro",
+      "assumption",
+      "intro",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.imp_id",
+    "stmt": "\u2200 a : Prop, a \u2192 a",
+    "gold": [
+      "intros",
+      "assumption"
+    ]
+  },
+  {
+    "name": "BasicEquality.symm",
+    "stmt": "\u2200 (\u03b1 : Type) (x y : \u03b1), x = y \u2192 y = x",
+    "gold": [
+      "intros",
+      "symm",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.or_simp",
+    "stmt": "\u2200 a : Prop, a \u2228 a \u2194 a",
+    "gold": [
+      "intro",
+      "constructor",
+      "intro h",
+      "cases h",
+      "assumption",
+      "assumption",
+      "intro ha",
+      "left",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 l : List Nat, [] ++ l = l",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Prop.or_comm",
+    "stmt": "\u2200 a b : Prop, a \u2228 b \u2194 b \u2228 a",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "rintro (ha | hb)",
+      "right; assumption",
+      "left; assumption",
+      "rintro (hb | ha)",
+      "right; assumption",
+      "left; assumption"
+    ]
+  },
+  {
+    "name": "Prop.or_assoc",
+    "stmt": "\u2200 a b c : Prop, (a \u2228 b) \u2228 c \u2194 a \u2228 (b \u2228 c)",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "rintro ((ha | hb) | hc)",
+      "left; assumption",
+      "right; left; assumption",
+      "right; right; assumption",
+      "rintro (ha | (hb | hc))",
+      "left; left; assumption",
+      "left; right; assumption",
+      "right; assumption"
+    ]
+  },
+  {
+    "name": "eq_symm",
+    "stmt": "\u2200 x y : Nat, x = y \u2192 y = x",
+    "gold": [
+      "intros",
+      "symm",
+      "assumption"
+    ]
+  },
+  {
+    "name": "prop_impl_self",
+    "stmt": "\u2200 a : Prop, a \u2192 a",
+    "gold": [
+      "intros",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "simp [Nat.add_comm]"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 \u03b1 : Type, \u2200 l : List \u03b1, l ++ [] = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 \u03b1 : Type, \u2200 l : List \u03b1, [] ++ l = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_assoc",
+    "stmt": "\u2200 \u03b1 : Type, \u2200 l m n : List \u03b1, (l ++ m) ++ n = l ++ (m ++ n)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_nil",
+    "stmt": "\u2200 \u03b1 : Type, List.reverse ([] : List \u03b1) = []",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_singleton",
+    "stmt": "\u2200 \u03b1 : Type, \u2200 a : \u03b1, List.reverse [a] = [a]",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Eq.symm",
+    "stmt": "\u2200 \u03b1 : Type, \u2200 a b : \u03b1, a = b \u2192 b = a",
+    "gold": [
+      "intros",
+      "symm",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Nat.succ_ne_zero",
+    "stmt": "\u2200 n : Nat, Nat.succ n \u2260 0",
+    "gold": [
+      "intro",
+      "intro",
+      "contradiction"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "simp [Nat.add_comm]"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 (\u03b1 : Type) (l : List \u03b1), l ++ [] = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 (\u03b1 : Type) (l : List \u03b1), [] ++ l = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_nil",
+    "stmt": "\u2200 (\u03b1 : Type), List.length ([] : List \u03b1) = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_cons",
+    "stmt": "\u2200 (\u03b1 : Type) (x : \u03b1) (l : List \u03b1), List.length (x :: l) = List.length l + 1",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Bool.not_true",
+    "stmt": "not true = false",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "Bool.not_false",
+    "stmt": "not false = true",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_comm",
+    "stmt": "\u2200 n m : Nat, n * m = m * n",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_comm]"
+    ]
+  },
+  {
+    "name": "Nat.add_assoc",
+    "stmt": "\u2200 n m k : Nat, (n + m) + k = n + (m + k)",
+    "gold": [
+      "intros",
+      "simp [Nat.add_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.mul_assoc",
+    "stmt": "\u2200 n m k : Nat, (n * m) * k = n * (m * k)",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.distrib_left",
+    "stmt": "\u2200 n m k : Nat, n * (m + k) = n * m + n * k",
+    "gold": [
+      "intros",
+      "simp [Nat.left_distrib]"
+    ]
+  },
+  {
+    "name": "Nat.distrib_right",
+    "stmt": "\u2200 n m k : Nat, (n + m) * k = n * k + m * k",
+    "gold": [
+      "intros",
+      "simp [Nat.right_distrib]"
+    ]
+  },
+  {
+    "name": "List.append_assoc",
+    "stmt": "\u2200 (\u03b1 : Type) (l m n : List \u03b1), (l ++ m) ++ n = l ++ (m ++ n)",
+    "gold": [
+      "intros",
+      "simp [List.append_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.succ_eq_add_one",
+    "stmt": "\u2200 n : Nat, Nat.succ n = n + 1",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Bool.not_true_eq_false",
+    "stmt": "\u00actrue = false",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "Bool.not_false_eq_true",
+    "stmt": "\u00acfalse = true",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "apply Nat.add_comm"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_comm",
+    "stmt": "\u2200 n m : Nat, n * m = m * n",
+    "gold": [
+      "intros",
+      "apply Nat.mul_comm"
+    ]
+  },
+  {
+    "name": "Nat.add_assoc",
+    "stmt": "\u2200 n m k : Nat, (n + m) + k = n + (m + k)",
+    "gold": [
+      "intros",
+      "simp [Nat.add_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.mul_assoc",
+    "stmt": "\u2200 n m k : Nat, (n * m) * k = n * (m * k)",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.succ_mul",
+    "stmt": "\u2200 n m : Nat, Nat.succ n * m = n * m + m",
+    "gold": [
+      "intros",
+      "simp [Nat.succ_mul]"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), l ++ [] = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), [] ++ l = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_assoc",
+    "stmt": "\u2200 {\u03b1 : Type} (l m n : List \u03b1), (l ++ m) ++ n = l ++ (m ++ n)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_nil",
+    "stmt": "\u2200 {\u03b1 : Type}, List.length (@List.nil \u03b1) = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_cons",
+    "stmt": "\u2200 {\u03b1 : Type} (a : \u03b1) (l : List \u03b1), List.length (a :: l) = Nat.succ (List.length l)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_nil",
+    "stmt": "\u2200 {\u03b1 : Type}, List.reverse (@List.nil \u03b1) = []",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_cons",
+    "stmt": "\u2200 {\u03b1 : Type} (a : \u03b1) (l : List \u03b1), List.reverse (a :: l) = List.reverse l ++ [a]",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.map_cons",
+    "stmt": "\u2200 {\u03b1 \u03b2 : Type} (f : \u03b1 \u2192 \u03b2) (a : \u03b1) (l : List \u03b1), List.map f (a :: l) = f a :: List.map f l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Bool.not_true",
+    "stmt": "not true = false",
+    "gold": [
+      "rfl"
+    ]
+  },
+  {
+    "name": "Bool.not_false",
+    "stmt": "not false = true",
+    "gold": [
+      "rfl"
+    ]
+  },
+  {
+    "name": "Prop.and_comm",
+    "stmt": "\u2200 a b : Prop, a \u2227 b \u2194 b \u2227 a",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "intro h",
+      "cases h",
+      "constructor",
+      "assumption",
+      "assumption",
+      "intro h",
+      "cases h",
+      "constructor",
+      "assumption",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.or_comm",
+    "stmt": "\u2200 a b : Prop, a \u2228 b \u2194 b \u2228 a",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "intro h",
+      "cases h",
+      "right",
+      "assumption",
+      "left",
+      "assumption",
+      "intro h",
+      "cases h",
+      "right",
+      "assumption",
+      "left",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.not_not_intro",
+    "stmt": "\u2200 a : Prop, a \u2192 \u00ac\u00aca",
+    "gold": [
+      "intros",
+      "intro h",
+      "apply h",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.or_false",
+    "stmt": "\u2200 a : Prop, a \u2228 false \u2194 a",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "intro h",
+      "cases h",
+      "assumption",
+      "contradiction",
+      "intro h",
+      "left",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Prop.and_true",
+    "stmt": "\u2200 a : Prop, a \u2227 true \u2194 a",
+    "gold": [
+      "intros",
+      "apply Iff.intro",
+      "intro h",
+      "cases h",
+      "assumption",
+      "intro h",
+      "constructor",
+      "exact h",
+      "trivial"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "simp [Nat.add_comm]"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_comm",
+    "stmt": "\u2200 n m : Nat, n * m = m * n",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_comm]"
+    ]
+  },
+  {
+    "name": "Nat.add_assoc",
+    "stmt": "\u2200 n m k : Nat, (n + m) + k = n + (m + k)",
+    "gold": [
+      "intros",
+      "simp [Nat.add_assoc]"
+    ]
+  },
+  {
+    "name": "Nat.mul_assoc",
+    "stmt": "\u2200 n m k : Nat, (n * m) * k = n * (m * k)",
+    "gold": [
+      "intros",
+      "simp [Nat.mul_assoc]"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 \u03b1 (xs : List \u03b1), xs ++ [] = xs",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 \u03b1 (xs : List \u03b1), [] ++ xs = xs",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.append_assoc",
+    "stmt": "\u2200 \u03b1 (xs ys zs : List \u03b1), (xs ++ ys) ++ zs = xs ++ (ys ++ zs)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_append",
+    "stmt": "\u2200 \u03b1 (xs ys : List \u03b1), (xs ++ ys).length = xs.length + ys.length",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_nil",
+    "stmt": "\u2200 \u03b1, List.reverse ([] : List \u03b1) = []",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_singleton",
+    "stmt": "\u2200 \u03b1 (x : \u03b1), List.reverse [x] = [x]",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "implies_refl",
+    "stmt": "\u2200 a : Prop, a \u2192 a",
+    "gold": [
+      "intros",
+      "assumption"
+    ]
+  },
+  {
+    "name": "True_implies_anything",
+    "stmt": "\u2200 a : Prop, True \u2192 a \u2192 a",
+    "gold": [
+      "intros",
+      "assumption"
+    ]
+  },
+  {
+    "name": "False_implies_anything",
+    "stmt": "\u2200 a : Prop, False \u2192 a",
+    "gold": [
+      "intros",
+      "contradiction"
+    ]
+  },
+  {
+    "name": "equ_eq_symm",
+    "stmt": "\u2200 a b : Nat, a = b \u2192 b = a",
+    "gold": [
+      "intros",
+      "symm",
+      "assumption"
+    ]
+  },
+  {
+    "name": "List.map_id",
+    "stmt": "\u2200 \u03b1 (xs : List \u03b1), List.map id xs = xs",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "True_eq_not_False",
+    "stmt": "true = \u00acfalse",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "List.singleton_length",
+    "stmt": "\u2200 \u03b1 (x : \u03b1), ([x] : List \u03b1).length = 1",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_one",
+    "stmt": "\u2200 n : Nat, n + 1 = n.succ",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "list_append_nil",
+    "stmt": "\u2200 \u03b1 (l : List \u03b1), l ++ [] = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "list_nil_append",
+    "stmt": "\u2200 \u03b1 (l : List \u03b1), [] ++ l = l",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "list_append_assoc",
+    "stmt": "\u2200 \u03b1 (l m n : List \u03b1), (l ++ m) ++ n = l ++ (m ++ n)",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "list_length_cons",
+    "stmt": "\u2200 \u03b1 (a : \u03b1) (l : List \u03b1), List.length (a :: l) = List.length l + 1",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "list_reverse_cons",
+    "stmt": "\u2200 \u03b1 (a : \u03b1) (l : List \u03b1), List.reverse (a :: l) = (List.reverse l) ++ [a]",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "bool_or_true",
+    "stmt": "\u2200 b : Bool, b || true = true",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "bool_true_or",
+    "stmt": "\u2200 b : Bool, true || b = true",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "bool_not_true",
+    "stmt": "\u00ac true = false",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "bool_not_false",
+    "stmt": "\u00ac false = true",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "prop_or_comm",
+    "stmt": "\u2200 a b : Prop, a \u2228 b \u2194 b \u2228 a",
+    "gold": [
+      "intros",
+      "constructor",
+      "intro h",
+      "cases h",
+      "apply Or.inr",
+      "assumption",
+      "apply Or.inl",
+      "assumption",
+      "intro h",
+      "cases h",
+      "apply Or.inr",
+      "assumption",
+      "apply Or.inl",
+      "assumption"
+    ]
+  },
+  {
+    "name": "prop_imp_self",
+    "stmt": "\u2200 a : Prop, a \u2192 a",
+    "gold": [
+      "intros",
+      "assumption"
+    ]
+  },
+  {
+    "name": "prop_not_not_self",
+    "stmt": "\u2200 a : Prop, \u00ac\u00ac a \u2192 a",
+    "gold": [
+      "intros",
+      "apply Classical.byContradiction",
+      "assumption"
+    ]
+  },
+  {
+    "name": "prop_double_negation",
+    "stmt": "\u2200 a : Prop, a \u2192 \u00ac\u00ac a",
+    "gold": [
+      "intros",
+      "intro hna",
+      "apply hna",
+      "assumption"
+    ]
+  },
+  {
+    "name": "Nat.add_zero",
+    "stmt": "\u2200 n : Nat, n + 0 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_add",
+    "stmt": "\u2200 n : Nat, 0 + n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_one",
+    "stmt": "\u2200 n : Nat, n * 1 = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.one_mul",
+    "stmt": "\u2200 n : Nat, 1 * n = n",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.add_comm",
+    "stmt": "\u2200 n m : Nat, n + m = m + n",
+    "gold": [
+      "intros",
+      "apply Nat.add_comm"
+    ]
+  },
+  {
+    "name": "List.append_nil",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), l ++ [] = l",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.nil_append",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), [] ++ l = l",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.length_nil",
+    "stmt": "\u2200 {\u03b1 : Type}, List.length ([] : List \u03b1) = 0",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_nil",
+    "stmt": "\u2200 {\u03b1 : Type}, List.reverse ([] : List \u03b1) = []",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "List.map_id",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), List.map id l = l",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Prop.or_comm",
+    "stmt": "\u2200 p q : Prop, p \u2228 q \u2194 q \u2228 p",
+    "gold": [
+      "intros",
+      "constructor",
+      "intro hpq",
+      "cases hpq",
+      "right; assumption",
+      "left; assumption",
+      "intro hqp",
+      "cases hqp",
+      "right; assumption",
+      "left; assumption"
+    ]
+  },
+  {
+    "name": "Nat.succ_eq_add_one",
+    "stmt": "\u2200 n : Nat, Nat.succ n = n + 1",
+    "gold": [
+      "intro",
+      "rfl"
+    ]
+  },
+  {
+    "name": "Nat.pred_succ",
+    "stmt": "\u2200 n : Nat, Nat.pred (Nat.succ n) = n",
+    "gold": [
+      "intro",
+      "rfl"
+    ]
+  },
+  {
+    "name": "Nat.add_sub_cancel",
+    "stmt": "\u2200 n m : Nat, n + m - m = n",
+    "gold": [
+      "intros",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_zero",
+    "stmt": "\u2200 n : Nat, n * 0 = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.zero_mul",
+    "stmt": "\u2200 n : Nat, 0 * n = 0",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "Nat.mul_comm",
+    "stmt": "\u2200 n m : Nat, n * m = m * n",
+    "gold": [
+      "intros",
+      "apply Nat.mul_comm"
+    ]
+  },
+  {
+    "name": "List.reverse_singleton",
+    "stmt": "\u2200 {\u03b1 : Type} (a : \u03b1), List.reverse [a] = [a]",
+    "gold": [
+      "intro",
+      "simp"
+    ]
+  },
+  {
+    "name": "List.reverse_append",
+    "stmt": "\u2200 {\u03b1 : Type} (l1 l2 : List \u03b1), List.reverse (l1 ++ l2) = List.reverse l2 ++ List.reverse l1",
+    "gold": [
+      "intros",
+      "apply List.reverse_append"
+    ]
+  },
+  {
+    "name": "List.reverse_reverse",
+    "stmt": "\u2200 {\u03b1 : Type} (l : List \u03b1), List.reverse (List.reverse l) = l",
+    "gold": [
+      "intro",
+      "apply List.reverse_reverse"
+    ]
+  },
+  {
+    "name": "List.length_append",
+    "stmt": "\u2200 {\u03b1 : Type} (l1 l2 : List \u03b1), (l1 ++ l2).length = l1.length + l2.length",
+    "gold": [
+      "intros",
+      "apply List.length_append"
+    ]
+  },
+  {
+    "name": "List.length_map",
+    "stmt": "\u2200 {\u03b1 \u03b2 : Type} (f : \u03b1 \u2192 \u03b2) (l : List \u03b1), (l.map f).length = l.length",
+    "gold": [
+      "intros",
+      "apply List.length_map"
+    ]
+  },
+  {
+    "name": "List.map_append",
+    "stmt": "\u2200 {\u03b1 \u03b2 : Type} (f : \u03b1 \u2192 \u03b2) (l1 l2 : List \u03b1), (l1 ++ l2).map f = (l1.map f) ++ (l2.map f)",
+    "gold": [
+      "intros",
+      "apply List.map_append"
+    ]
+  }
+]

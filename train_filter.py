@@ -31,6 +31,10 @@ def featurize(entry: Dict, mode="all"):
     raw_tacs = entry.get("raw_tactics", [])
     num_steps = len(tokens)
     
+    # 0. Terminal-only
+    ends_with_terminal = 1 if tokens and tokens[-1] in ["simp", "rfl", "assumption", "trivial"] else 0
+    if mode == "terminal": return [ends_with_terminal]
+
     # 1. Length Features
     length_feats = [num_steps, sum(len(t) for t in raw_tacs)]
     if mode == "length": return length_feats
@@ -38,18 +42,17 @@ def featurize(entry: Dict, mode="all"):
     # 2. Bag of Tactics (Counts)
     counts = Counter(tokens)
     bot = [counts.get(tac, 0) for tac in VOCAB]
-    if mode == "counts": return length_feats + bot
+    if mode == "counts": return bot  # Pure unigrams as requested
 
     # 3. Transitions (Bigrams)
     token_pairs = list(zip(tokens[:-1], tokens[1:]))
     bigrams = [token_pairs.count(p) for p in BIGRAM_PAIRS]
-    if mode == "transitions": return length_feats + bot + bigrams
+    if mode == "transitions": return bot + bigrams
 
     # 4. UNK + Positional (Full)
     unk_ratio = counts.get("UNK", 0) / num_steps if num_steps > 0 else 0
     unk_early = 1 if "UNK" in tokens[:2] else 0
     starts_with_intro = 1 if tokens and tokens[0] in ["intro", "intros"] else 0
-    ends_with_terminal = 1 if tokens and tokens[-1] in ["simp", "rfl", "assumption", "trivial"] else 0
     
     full = length_feats + bot + bigrams + [unk_ratio, unk_early, starts_with_intro, ends_with_terminal]
     return full
@@ -118,10 +121,38 @@ def main():
     # 1. Ablation Study
     print("--- Ablation Study (Recall @ 30%) ---")
     print(f"{'Feature Set':<15} | {'IID Recall':<10} | {'IID Survival':<12} | {'OOD Survival'}")
-    print("-" * 60)
-    for mode in ["length", "counts", "transitions", "all"]:
+    print("-" * 65)
+    
+    # Random Baseline calculation
+    random.seed(42)
+    total_v = sum(1 for e in test_iid if e["label"] == 1)
+    ood_v = sum(1 for e in test_ood if e["label"] == 1)
+    thm_to_atts = {}
+    for e in test_iid:
+        if e["theorem_name"] not in thm_to_atts: thm_to_atts[e["theorem_name"]] = []
+        thm_to_atts[e["theorem_name"]].append(e["label"])
+    
+    def get_random_metrics(entries, k):
+        t_to_a = {}
+        for e in entries:
+            name = e["theorem_name"]
+            if name not in t_to_a: t_to_a[name] = []
+            t_to_a[name].append(e["label"])
+        
+        sim_v, sim_s = 0, 0
+        for labels in t_to_a.values():
+            kept = random.sample(labels, max(1, int(len(labels) * k)))
+            sim_v += sum(kept)
+            if any(l == 1 for l in kept): sim_s += 1
+        return sim_v, sim_s / len(t_to_a)
+
+    rv, rs = get_random_metrics(test_iid, 0.3)
+    ov, os = get_random_metrics(test_ood, 0.3)
+    print(f"{'Random':<15} | {rv/total_v:>10.2f} | {rs*100:>11.1f}% | {os*100:>11.1f}%")
+
+    for mode in ["terminal", "length", "counts", "transitions", "all"]:
         res = run_experiment(train_entries, test_iid, test_ood, mode=mode)
-        print(f"{mode:<15} | {res['iid_recall_30']:>10.2f} | {res['iid_survival_30']*100:>11.1f}% | {res['ood_survival_30']*100:>11.1f}%")
+        print(f"{mode:<15} | {res['iid_recall_30']:>10.2f} | {res['iid_survival_30']*100:>12.1f}% | {res['ood_survival_30']*100:>11.1f}%")
 
     # 2. Seed Stability (Full Model)
     print("\n--- Seed Stability (N=3) ---")
@@ -138,10 +169,12 @@ def main():
     # 3. Safety Frontier (Best Model)
     print("\n--- Safety-Efficiency Frontier (IID) ---")
     best_res = run_experiment(train_entries, test_iid, test_ood, mode="all")
-    print(f"{'Retention %':<15} | {'Survival %':<12} | {'Recall':<8}")
+    print(f"{'Retention %':<15} | {'Survival %':<12} | {'Recall':<8} | {'Rand. Sur.'}")
     for k in [0.1, 0.2, 0.3, 0.4, 0.5]:
         rec, sur = get_metrics_at_retention(best_res['probs_iid'], test_iid, k)
-        print(f"{k*100:>10.0f}%        | {sur*100:>11.1f}% | {rec:>8.2f}")
+        # Average random survival over 100 trials
+        rs_avg = np.mean([get_random_metrics(test_iid, k)[1] for _ in range(100)])
+        print(f"{k*100:>10.0f}%        | {sur*100:>11.1f}% | {rec:>8.2f} | {rs_avg*100:>10.1f}%")
 
     # 4. Calibration Check
     print("\n--- Calibration (Predicted Prob vs Actual Success) ---")

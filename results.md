@@ -68,10 +68,41 @@ The gatekeeper is a Multi-Layer Perceptron (MLP) trained on structural features:
 
 ---
 
-## 7. Conclusions & The "Structural Story"
-1. **Signal Hardening**: Structural signals scale effectively. As the dataset size increased 5x, the survival rate on unseen theorems hit 100%.
-2. **Reliable Veto**: The gatekeeper is a production-ready filter for LLM proof search, capturing ~90% of hallucinations zero-shot.
-3. **Hardware Efficiency**: Replacing heavy formal verifier calls with micro-second MLP inference allows for massive parallelization of proof search.
+## 7. Defining the Scope: What the Gatekeeper Is (and Is Not)
+To prevent philosophical category errors, we define the role of the structural gatekeeper clearly:
+
+| **What the Gatekeeper Is** | **What the Gatekeeper Is Not** |
+|:--- |:--- |
+| ✅ A fast **plausibility prior** | ❌ A semantic **prover** |
+| ✅ A **verifier load reducer** | ❌ A replacement for **formal proof** |
+| ✅ A **safety layer** for LLMs | ❌ A sound/complete **reasoner** |
+| ✅ A **structural grammar learner** | ❌ A solver for **deep logic** |
+
+---
+
+## 8. Failure Taxonomy: Why Structure Fails
+Analyzing the **anomalies in `failures_taxonomy.json`**, we identify three primary modes where structural signals are insufficient:
+
+| Failure Mode | Example | Why Structure Fails |
+|:--- |:--- |:--- |
+| **Structural Hallucination** | `['intros', 'simp', 'rw [..]']` | The sequence "looks" like a valid proof completion but uses inapplicable lemmas. |
+| **Competitive Saturation** | Many near-identical paths | In large search trees, high-quality junk (e.g., redundant `intros`) can crowd out the valid path. |
+| **Terminal Mismatch** | `['intros', 'trivial']` | The model learns that `trivial` is a "good" ender, but it cannot know if the goal is actually trivial. |
+
+---
+
+## Conclusion: The Case for Structural Gatekeepers
+The transition to a massive dataset has turned the gatekeeper from a "useful filter" into a **Reliable Safety Standard**. 
+1. **Safety is Scalable**: Survival hit 100% on unseen theorems with 15k training points.
+2. **LLM Synergy**: We can now veto ~90% of GPT-4o hallucinations without a single Lean call.
+3. **Efficiency**: A 61x speedup leads to ~90% reduction in wall-clock time for large-scale proof search.
+
+---
+
+## Next Steps
+- **Semantic Integration**: Augment structural scores with LLM-based goal state scoring to resolve "Structural Hallucinations."
+- **Search Integration**: Deploy the gatekeeper in a live PABFS search to measure real-world theorem-proving success (Move 6).
+- **Hardening OOD Recall**: Fine-tune on more complex induction "gravel" to improve recall for long proofs.
 
 ---
 **Status**: All Move 3/4/5 verification tasks completed. 

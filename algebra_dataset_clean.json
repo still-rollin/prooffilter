@@ -1,0 +1,828 @@
+[
+  {
+    "name": "ad_conj",
+    "stmt": "\u2200 {R : Type*} [Rack R] (x y : R) : act' (x \u25c3 y) = act' x * act' y * (act' x)\u207b\u00b9",
+    "gold": [
+      "rw [eq_mul_inv_iff_mul_eq]",
+      "ext z apply self_distrib.symm"
+    ]
+  },
+  {
+    "name": "self_act_eq_iff_eq",
+    "stmt": "\u2200 {x y : R} : x \u25c3 x = y \u25c3 y \u2194 x = y",
+    "gold": [
+      "constructor",
+      "swap \u00b7 rintro rfl",
+      "rfl intro h trans (x \u25c3 x) \u25c3\u207b\u00b9 x \u25c3 x \u00b7 rw [\u2190 left_cancel (x \u25c3 x), right_inv, self_act_act_eq] \u00b7 rw [h, \u2190 left_cancel (y \u25c3 y), right_inv, self_act_act_eq]"
+    ]
+  },
+  {
+    "name": "conj_swap",
+    "stmt": "\u2200 {G : Type*} [Group G] (x y : Conj G) : x \u25c3 y = y \u2194 y \u25c3 x = x",
+    "gold": [
+      "dsimp [Conj] at *",
+      "constructor repeat' intro h",
+      "conv_rhs => rw [eq_mul_inv_of_mul_eq (eq_mul_inv_of_mul_eq h)]",
+      "simp"
+    ]
+  },
+  {
+    "name": "top_sub",
+    "stmt": "\u2200 {a : WithTop \u03b1} : (\u22a4 : WithTop \u03b1) - a = \u22a4",
+    "gold": [
+      "cases a <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "sub_top",
+    "stmt": "\u2200 {a : WithTop \u03b1} : a - \u22a4 = \u22a4",
+    "gold": [
+      "cases a <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "sub_eq_top_iff",
+    "stmt": "\u2200 {a b : WithTop \u03b1} : a - b = \u22a4 \u2194 (a = \u22a4 \u2228 b = \u22a4)",
+    "gold": [
+      "cases a <",
+      "> cases b <",
+      "> simp [\u2190 coe_sub]"
+    ]
+  },
+  {
+    "name": "ceil_add_le",
+    "stmt": "\u2200 (a b : \u03b1) : \u2308a + b\u2309\u208a \u2264 \u2308a\u2309\u208a + \u2308b\u2309\u208a",
+    "gold": [
+      "rw [ceil_le, Nat.cast_add] gcongr <",
+      "> apply le_ceil"
+    ]
+  },
+  {
+    "name": "mul_lt_floor",
+    "stmt": "\u2200 (hb\u2080 : 0 < b) (hb : b < 1) (hba : \u2308b / (1 - b)\u2309\u208a \u2264 a) : b * a < \u230aa\u230b\u208a",
+    "gold": [
+      "calc b * a < b * (\u230aa\u230b\u208a + 1) := by gcongr",
+      "exacts [hb\u2080, lt_floor_add_one _] _ \u2264 \u230aa\u230b\u208a := by rw [_root_.mul_add_one, \u2190 le_sub_iff_add_le', \u2190 one_sub_mul, \u2190 div_le_iff\u2080' (by linarith), \u2190 ceil_le] exact le_floor hba"
+    ]
+  },
+  {
+    "name": "ceil_lt_mul",
+    "stmt": "\u2200 (hb : 1 < b) (hba : \u2308(b - 1)\u207b\u00b9\u2309\u208a / b < a) : \u2308a\u2309\u208a < b * a",
+    "gold": [
+      "obtain hab | hba := le_total a (b - 1)\u207b\u00b9 \u00b7 calc \u2308a\u2309\u208a \u2264 (\u2308(b - 1)\u207b\u00b9\u2309\u208a : \u03b1) := by gcongr _ < b * a := by rwa [\u2190 div_lt_iff\u2080']",
+      "positivity \u00b7 rw [\u2190 sub_pos] at hb calc \u2308a\u2309\u208a < a + 1 := ceil_lt_add_one <| hba.trans' <| by positivity _ = a + (b - 1) * (b - 1)\u207b\u00b9 := by rw [mul_inv_cancel\u2080]",
+      "positivity _ \u2264 a + (b - 1) * a := by gcongr",
+      "positivity _ = b * a := by rw [sub_one_mul, add_sub_cancel]"
+    ]
+  },
+  {
+    "name": "div_two_lt_floor",
+    "stmt": "\u2200 (ha : 1 \u2264 a) : a / 2 < \u230aa\u230b\u208a",
+    "gold": [
+      "rw [div_eq_inv_mul]",
+      "refine mul_lt_floor ?_ ?_ ?_ <",
+      "> norm_num",
+      "assumption"
+    ]
+  },
+  {
+    "name": "le_floor_add",
+    "stmt": "\u2200 (a b : \u03b1) : \u230aa\u230b + \u230ab\u230b \u2264 \u230aa + b\u230b",
+    "gold": [
+      "rw [le_floor, Int.cast_add] gcongr <",
+      "> apply floor_le"
+    ]
+  },
+  {
+    "name": "floor_fract",
+    "stmt": "\u2200 (a : \u03b1) : \u230afract a\u230b = 0",
+    "gold": [
+      "rw [floor_eq_iff, Int.cast_zero, zero_add]",
+      "exact \u27e8fract_nonneg _, fract_lt_one _\u27e9"
+    ]
+  },
+  {
+    "name": "fract_neg_eq_zero",
+    "stmt": "\u2200 {x : \u03b1} : fract (-x) = 0 \u2194 fract x = 0",
+    "gold": [
+      "simp only [fract_eq_iff, le_refl, zero_lt_one, tsub_zero, true_and] constructor <",
+      "> rintro \u27e8z, hz\u27e9 <",
+      "> use -z <",
+      "> simp [\u2190 hz]"
+    ]
+  },
+  {
+    "name": "fract_mul_nat",
+    "stmt": "\u2200 (a : \u03b1) (b : \u2115) : \u2203 z : \u2124, fract a * b - fract (a * b) = z",
+    "gold": [
+      "induction' b with c hc \u00b7 use 0",
+      "simp \u00b7 rcases hc with \u27e8z, hz\u27e9 rw [Nat.cast_add, mul_add, mul_add, Nat.cast_one, mul_one, mul_one] rcases fract_add (a * c) a with \u27e8y, hy\u27e9 use z - y rw [Int.cast_sub, \u2190 hz, \u2190 hy] abel"
+    ]
+  },
+  {
+    "name": "image_fract",
+    "stmt": "\u2200 (s : Set \u03b1) : fract '' s = \u22c3 m : \u2124, (fun x : \u03b1 => x - m) '' s \u2229 Ico 0 1",
+    "gold": [
+      "ext x simp only [mem_image, mem_inter_iff, mem_iUnion]",
+      "constructor \u00b7 rintro \u27e8y, hy, rfl\u27e9 exact \u27e8\u230ay\u230b, \u27e8y, hy, rfl\u27e9, fract_nonneg y, fract_lt_one y\u27e9 \u00b7 rintro \u27e8m, \u27e8y, hys, rfl\u27e9, h0, h1\u27e9 obtain rfl : \u230ay\u230b = m := floor_eq_iff.2 \u27e8sub_nonneg.1 h0, sub_lt_iff_lt_add'.1 h1\u27e9 exact \u27e8y, hys, rfl\u27e9"
+    ]
+  },
+  {
+    "name": "ceil_add_le",
+    "stmt": "\u2200 (a b : \u03b1) : \u2308a + b\u2309 \u2264 \u2308a\u2309 + \u2308b\u2309",
+    "gold": [
+      "rw [ceil_le, Int.cast_add] gcongr <",
+      "> apply le_ceil"
+    ]
+  },
+  {
+    "name": "mul_lt_floor",
+    "stmt": "\u2200 (hb\u2080 : 0 < b) (hb : b < 1) (hba : \u2308b / (1 - b)\u2309 \u2264 a) : b * a < \u230aa\u230b",
+    "gold": [
+      "calc b * a < b * (\u230aa\u230b + 1) := by gcongr",
+      "exacts [hb\u2080, lt_floor_add_one _] _ \u2264 \u230aa\u230b := by rwa [_root_.mul_add_one, \u2190 le_sub_iff_add_le', \u2190 one_sub_mul, \u2190 div_le_iff\u2080' (by linarith), \u2190 ceil_le, le_floor]"
+    ]
+  },
+  {
+    "name": "ceil_lt_mul",
+    "stmt": "\u2200 (hb : 1 < b) (hba : \u2308(b - 1)\u207b\u00b9\u2309 / b < a) : \u2308a\u2309 < b * a",
+    "gold": [
+      "obtain hab | hba := le_total a (b - 1)\u207b\u00b9 \u00b7 calc \u2308a\u2309 \u2264 (\u2308(b - 1)\u207b\u00b9\u2309 : k) := by gcongr _ < b * a := by rwa [\u2190 div_lt_iff\u2080']",
+      "positivity \u00b7 rw [\u2190 sub_pos] at hb calc \u2308a\u2309 < a + 1 := ceil_lt_add_one _ _ = a + (b - 1) * (b - 1)\u207b\u00b9 := by rw [mul_inv_cancel\u2080]",
+      "positivity _ \u2264 a + (b - 1) * a := by gcongr",
+      "positivity _ = b * a := by rw [sub_one_mul, add_sub_cancel]"
+    ]
+  },
+  {
+    "name": "div_two_lt_floor",
+    "stmt": "\u2200 (ha : 1 \u2264 a) : a / 2 < \u230aa\u230b",
+    "gold": [
+      "rw [div_eq_inv_mul]",
+      "refine mul_lt_floor ?_ ?_ ?_ <",
+      "> norm_num",
+      "assumption"
+    ]
+  },
+  {
+    "name": "round_le",
+    "stmt": "\u2200 (x : \u03b1) (z : \u2124) : |x - round x| \u2264 |x - z|",
+    "gold": [
+      "rw [abs_sub_round_eq_min, min_le_iff] rcases le_or_lt (z : \u03b1) x with (hx | hx) <",
+      "> [left",
+      "right] \u00b7 conv_rhs => rw [abs_eq_self.mpr (sub_nonneg.mpr hx), \u2190 fract_add_floor x, add_sub_assoc] simpa only [le_add_iff_nonneg_right, sub_nonneg, cast_le] using le_floor.mpr hx \u00b7 rw [abs_eq_neg_self.mpr (sub_neg.mpr hx).le] conv_rhs => rw [\u2190 fract_add_floor x] rw [add_sub_assoc, add_comm, neg_add, neg_sub, le_add_neg_iff_add_le, sub_add_cancel, le_sub_comm] norm_cast exact floor_le_sub_one_iff.mpr hx"
+    ]
+  },
+  {
+    "name": "abs_sub_round",
+    "stmt": "\u2200 (x : \u03b1) : |x - round x| \u2264 1 / 2",
+    "gold": [
+      "rw [round_eq, abs_sub_le_iff] have := floor_le (x + 1 / 2) have := lt_floor_add_one (x + 1 / 2) constructor <",
+      "> linarith"
+    ]
+  },
+  {
+    "name": "subsingleton_floorRing",
+    "stmt": "\u2200 {\u03b1} [LinearOrderedRing \u03b1] : Subsingleton (FloorRing \u03b1)",
+    "gold": [
+      "refine \u27e8fun H\u2081 H\u2082 => ?_\u27e9 have : H\u2081.floor = H\u2082.floor := funext fun a => (H\u2081.gc_coe_floor.u_unique H\u2082.gc_coe_floor) fun _ => rfl have : H\u2081.ceil = H\u2082.ceil := funext fun a => (H\u2081.gc_ceil_coe.l_unique H\u2082.gc_ceil_coe) fun _ => rfl cases H\u2081",
+      "cases H\u2082",
+      "congr"
+    ]
+  },
+  {
+    "name": "NNRat.cast_nonneg",
+    "stmt": "\u2200 (q : \u211a\u22650) : 0 \u2264 (q : \u03b1)",
+    "gold": [
+      "rw [cast_def]",
+      "exact div_nonneg q.num.cast_nonneg q.den.cast_nonneg"
+    ]
+  },
+  {
+    "name": "nnqsmul_nonneg",
+    "stmt": "\u2200 (q : \u211a\u22650) (ha : 0 \u2264 a) : 0 \u2264 q \u2022 a",
+    "gold": [
+      "rw [NNRat.smul_def]",
+      "exact mul_nonneg q.cast_nonneg ha"
+    ]
+  },
+  {
+    "name": "add_top",
+    "stmt": "\u2200 (a : WithTop \u03b1) : a + \u22a4 = \u22a4",
+    "gold": [
+      "cases a <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "add_bot",
+    "stmt": "\u2200 (a : WithBot \u03b1) : a + \u22a5 = \u22a5",
+    "gold": [
+      "cases a <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "fn_min_mul_fn_max",
+    "stmt": "\u2200 (f : \u03b1 \u2192 \u03b2) (a b : \u03b1) : f (min a b) * f (max a b) = f a * f b",
+    "gold": [
+      "obtain h | h := le_total a b <",
+      "> simp [h, mul_comm]"
+    ]
+  },
+  {
+    "name": "fn_max_mul_fn_min",
+    "stmt": "\u2200 (f : \u03b1 \u2192 \u03b2) (a b : \u03b1) : f (max a b) * f (min a b) = f a * f b",
+    "gold": [
+      "obtain h | h := le_total a b <",
+      "> simp [h, mul_comm]"
+    ]
+  },
+  {
+    "name": "max_one_div_max_inv_one_eq_self",
+    "stmt": "\u2200 (a : \u03b1) : max a 1 / max a\u207b\u00b9 1 = a",
+    "gold": [
+      "rcases le_total a 1 with (h | h) <",
+      "> simp [h]"
+    ]
+  },
+  {
+    "name": "max_sub_max_le_max",
+    "stmt": "\u2200 (a b c d : \u03b1) : max a b - max c d \u2264 max (a - c) (b - d)",
+    "gold": [
+      "simp only [sub_le_iff_le_add, max_le_iff]",
+      "constructor \u00b7 calc a = a - c + c := (sub_add_cancel a c).symm _ \u2264 max (a - c) (b - d) + max c d := add_le_add (le_max_left _ _) (le_max_left _ _) \u00b7 calc b = b - d + d := (sub_add_cancel b d).symm _ \u2264 max (a - c) (b - d) + max c d := add_le_add (le_max_right _ _) (le_max_right _ _)"
+    ]
+  },
+  {
+    "name": "oneLePart_of_one_lt_oneLePart",
+    "stmt": "\u2200 (ha : 1 < a\u207a\u1d50) : a\u207a\u1d50 = a",
+    "gold": [
+      "rw [oneLePart_def, right_lt_sup, not_le] at ha",
+      "exact oneLePart_eq_self.2 ha.le"
+    ]
+  },
+  {
+    "name": "abs_add",
+    "stmt": "\u2200 (a b : \u03b1) : |a + b| \u2264 |a| + |b|",
+    "gold": [
+      "rw [abs_le, neg_add] constructor <",
+      "> gcongr <",
+      "> apply_rules [neg_abs_le, le_abs_self]"
+    ]
+  },
+  {
+    "name": "abs_eq",
+    "stmt": "\u2200 (hb : 0 \u2264 b) : |a| = b \u2194 a = b \u2228 a = -b",
+    "gold": [
+      "refine \u27e8eq_or_eq_neg_of_abs_eq, ?_\u27e9 rintro (rfl | rfl) <",
+      "> simp only [abs_neg, abs_of_nonneg hb]"
+    ]
+  },
+  {
+    "name": "max_zero_add_max_neg_zero_eq_abs_self",
+    "stmt": "\u2200 (a : \u03b1) : max a 0 + max (-a) 0 = |a|",
+    "gold": [
+      "symm rcases le_total 0 a with (ha | ha) <",
+      "> simp [ha]"
+    ]
+  },
+  {
+    "name": "natAbs_abs",
+    "stmt": "\u2200 (a : \u2124) : natAbs |a| = natAbs a",
+    "gold": [
+      "rw [abs_eq_natAbs]",
+      "rfl"
+    ]
+  },
+  {
+    "name": "abs_sub_lt_of_lt_lt",
+    "stmt": "\u2200 {m a b : \u2115} (ha : a < m) (hb : b < m) : |(b : \u2124) - a| < m",
+    "gold": [
+      "rw [abs_lt]",
+      "omega"
+    ]
+  },
+  {
+    "name": "emod_lt",
+    "stmt": "\u2200 (a : \u2124) {b : \u2124} (H : b \u2260 0) : a % b < |b|",
+    "gold": [
+      "rw [\u2190 emod_abs]",
+      "exact emod_lt_of_pos _ (abs_pos.2 H)"
+    ]
+  },
+  {
+    "name": "exists_lt_of_lt_expect",
+    "stmt": "\u2200 (hs : s.Nonempty) (h : a < \ud835\udd3c i \u2208 s, f i) : \u2203 x \u2208 s, a < f x",
+    "gold": [
+      "contrapose! h",
+      "exact expect_le hs h"
+    ]
+  },
+  {
+    "name": "exists_lt_of_expect_lt",
+    "stmt": "\u2200 (hs : s.Nonempty) (h : \ud835\udd3c i \u2208 s, f i < a) : \u2203 x \u2208 s, f x < a",
+    "gold": [
+      "contrapose! h",
+      "exact le_expect hs h"
+    ]
+  },
+  {
+    "name": "one_lt_prod_iff_of_one_le",
+    "stmt": "\u2200 (hf : 1 \u2264 f) : 1 < \u220f i, f i \u2194 1 < f",
+    "gold": [
+      "obtain rfl | hf := hf.eq_or_lt <",
+      "> simp [*, one_lt_prod]"
+    ]
+  },
+  {
+    "name": "prod_lt_one_iff_of_le_one",
+    "stmt": "\u2200 (hf : f \u2264 1) : \u220f i, f i < 1 \u2194 f < 1",
+    "gold": [
+      "obtain rfl | hf := hf.eq_or_lt <",
+      "> simp [*, prod_lt_one]"
+    ]
+  },
+  {
+    "name": "trichotomy",
+    "stmt": "\u2200 (f : CauSeq \u03b1 abs) : Pos f \u2228 LimZero f \u2228 Pos (-f)",
+    "gold": [
+      "cases' Classical.em (LimZero f) with h h <",
+      "> simp [*] rcases abv_pos_of_not_limZero h with \u27e8K, K0, hK\u27e9 rcases exists_forall_ge_and hK (f.cauchy\u2083 K0) with \u27e8i, hi\u27e9 refine (le_total 0 (f i)).imp ?_ ?_ <",
+      "> refine fun h => \u27e8K, K0, i, fun j ij => ?_\u27e9 <",
+      "> have := (hi _ ij).1 <",
+      "> cases' hi _ le_rfl with h\u2081 h\u2082 \u00b7 rwa [abs_of_nonneg] at this rw [abs_of_nonneg h] at h\u2081 exact (le_add_iff_nonneg_right _).1 (le_trans h\u2081 <| neg_le_sub_iff_le_add'.1 <| le_of_lt (abs_lt.1 <| h\u2082 _ ij).1) \u00b7 rwa [abs_of_nonpos] at this rw [abs_of_nonpos h] at h\u2081 rw [\u2190 sub_le_sub_iff_right, zero_sub] exact le_trans (le_of_lt (abs_lt.1 <| h\u2082 _ ij).2) h\u2081"
+    ]
+  },
+  {
+    "name": "const_le",
+    "stmt": "\u2200 {x y : \u03b1} : const x \u2264 const y \u2194 x \u2264 y",
+    "gold": [
+      "rw [le_iff_lt_or_eq]",
+      "exact or_congr const_lt const_equiv"
+    ]
+  },
+  {
+    "name": "piAntidiag_empty",
+    "stmt": "\u2200 (n : \u03bc) : piAntidiag (\u2205 : Finset \u03b9) n = if n = 0 then {0} else \u2205",
+    "gold": [
+      "split_ifs with hn <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "div_self_le_one",
+    "stmt": "\u2200 (a : G\u2080) : a / a \u2264 1",
+    "gold": [
+      "obtain rfl | ha := eq_or_ne a 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "div_nonpos_of_nonneg_of_nonpos",
+    "stmt": "\u2200 (ha : 0 \u2264 a) (hb : b \u2264 0) : a / b \u2264 0",
+    "gold": [
+      "rw [div_eq_mul_inv]",
+      "exact mul_nonpos_of_nonneg_of_nonpos ha (inv_nonpos.2 hb)"
+    ]
+  },
+  {
+    "name": "mulLeft\u2080_symm",
+    "stmt": "\u2200 (a : G\u2080) (ha : 0 < a) : (mulLeft\u2080 a ha).symm = mulLeft\u2080 a\u207b\u00b9 (inv_pos.2 ha)",
+    "gold": [
+      "ext",
+      "rfl"
+    ]
+  },
+  {
+    "name": "inv_pow_le_inv_pow_of_le",
+    "stmt": "\u2200 (a1 : 1 \u2264 a) {m n : \u2115} (mn : m \u2264 n) : (a ^ n)\u207b\u00b9 \u2264 (a ^ m)\u207b\u00b9",
+    "gold": [
+      "convert one_div_pow_le_one_div_pow_of_le a1 mn using 1 <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "inv_pow_lt_inv_pow_of_lt",
+    "stmt": "\u2200 (a1 : 1 < a) {m n : \u2115} (mn : m < n) : (a ^ n)\u207b\u00b9 < (a ^ m)\u207b\u00b9",
+    "gold": [
+      "convert one_div_pow_lt_one_div_pow_of_lt a1 mn using 1 <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "mul_inv_left_le",
+    "stmt": "\u2200 (hb : 0 \u2264 b) : a * (a\u207b\u00b9 * b) \u2264 b",
+    "gold": [
+      "obtain rfl | ha := eq_or_ne a 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "le_mul_inv_left",
+    "stmt": "\u2200 (hb : b \u2264 0) : b \u2264 a * (a\u207b\u00b9 * b)",
+    "gold": [
+      "obtain rfl | ha := eq_or_ne a 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "inv_mul_left_le",
+    "stmt": "\u2200 (hb : 0 \u2264 b) : a\u207b\u00b9 * (a * b) \u2264 b",
+    "gold": [
+      "obtain rfl | ha := eq_or_ne a 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "le_inv_mul_left",
+    "stmt": "\u2200 (hb : b \u2264 0) : b \u2264 a\u207b\u00b9 * (a * b)",
+    "gold": [
+      "obtain rfl | ha := eq_or_ne a 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "mul_inv_right_le",
+    "stmt": "\u2200 (ha : 0 \u2264 a) : a * b * b\u207b\u00b9 \u2264 a",
+    "gold": [
+      "obtain rfl | hb := eq_or_ne b 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "le_mul_inv_right",
+    "stmt": "\u2200 (ha : a \u2264 0) : a \u2264 a * b * b\u207b\u00b9",
+    "gold": [
+      "obtain rfl | hb := eq_or_ne b 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "inv_mul_right_le",
+    "stmt": "\u2200 (ha : 0 \u2264 a) : a * b\u207b\u00b9 * b \u2264 a",
+    "gold": [
+      "obtain rfl | hb := eq_or_ne b 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "le_inv_mul_right",
+    "stmt": "\u2200 (ha : a \u2264 0) : a \u2264 a * b\u207b\u00b9 * b",
+    "gold": [
+      "obtain rfl | hb := eq_or_ne b 0 <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "Even.zpow_abs",
+    "stmt": "\u2200 {p : \u2124} (hp : Even p) (a : \u03b1) : |a| ^ p = a ^ p",
+    "gold": [
+      "cases' abs_choice a with h h <",
+      "> simp only [h, hp.neg_zpow _]"
+    ]
+  },
+  {
+    "name": "sub_top",
+    "stmt": "\u2200 {a : WithTop \u03b1} : a - \u22a4 = (\u22a5 : \u03b1)",
+    "gold": [
+      "cases a <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "conjugate_nonneg",
+    "stmt": "\u2200 {a : R} (ha : 0 \u2264 a) (c : R) : 0 \u2264 star c * a * c",
+    "gold": [
+      "rw [StarOrderedRing.nonneg_iff] at ha refine AddSubmonoid.closure_induction (fun x hx => ?_) (by rw [mul_zero, zero_mul]) (fun x y _ _ hx hy => ?_) ha \u00b7 obtain \u27e8x, rfl\u27e9 := hx convert star_mul_self_nonneg (x * c) using 1 rw [star_mul, \u2190 mul_assoc, mul_assoc _ _ c] \u00b7 calc 0 \u2264 star c * x * c + 0 := by rw [add_zero]",
+      "exact hx _ \u2264 star c * x * c + star c * y * c := add_le_add_left hy _ _ \u2264 _ := by rw [mul_add, add_mul]"
+    ]
+  },
+  {
+    "name": "apply_natAbs_eq",
+    "stmt": "\u2200 (x : \u2124) : abv (natAbs x) = abv x",
+    "gold": [
+      "obtain \u27e8_, rfl | rfl\u27e9 := eq_nat_or_neg x <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "add_two_le_iff_lt_of_even_sub",
+    "stmt": "\u2200 {m n : \u2124} (even : Even (n - m)) : m + 2 \u2264 n \u2194 m < n",
+    "gold": [
+      "rw [add_comm]",
+      "exact le_add_iff_lt_of_dvd_sub (by decide) even.two_dvd"
+    ]
+  },
+  {
+    "name": "sq_pos_of_neg",
+    "stmt": "\u2200 (ha : a < 0) : 0 < a ^ 2",
+    "gold": [
+      "rw [sq]",
+      "exact mul_pos_of_neg_of_neg ha ha"
+    ]
+  },
+  {
+    "name": "Even.pow_nonneg",
+    "stmt": "\u2200 (hn : Even n) (a : R) : 0 \u2264 a ^ n",
+    "gold": [
+      "obtain \u27e8k, rfl\u27e9 := hn",
+      "rw [pow_add]",
+      "exact mul_self_nonneg _"
+    ]
+  },
+  {
+    "name": "Even.pow_pos_iff",
+    "stmt": "\u2200 (hn : Even n) (h\u2080 : n \u2260 0) : 0 < a ^ n \u2194 a \u2260 0",
+    "gold": [
+      "obtain \u27e8k, rfl\u27e9 := hn",
+      "rw [pow_add, mul_self_pos (\u03b1 := R), pow_ne_zero_iff (by simpa using h\u2080)]"
+    ]
+  },
+  {
+    "name": "Odd.pow_nonpos_iff",
+    "stmt": "\u2200 (hn : Odd n) : a ^ n \u2264 0 \u2194 a \u2264 0",
+    "gold": [
+      "rw [le_iff_lt_or_eq, le_iff_lt_or_eq, hn.pow_neg_iff, pow_eq_zero_iff] rintro rfl",
+      "simp [Odd, eq_comm (a := 0)] at hn"
+    ]
+  },
+  {
+    "name": "Odd.strictMono_pow",
+    "stmt": "\u2200 (hn : Odd n) : StrictMono fun a : R => a ^ n",
+    "gold": [
+      "have hn\u2080 : n \u2260 0 := by rintro rfl",
+      "simp [Odd, eq_comm (a := 0)] at hn intro a b hab obtain ha | ha := le_total 0 a \u00b7 exact pow_lt_pow_left\u2080 hab ha hn\u2080 obtain hb | hb := lt_or_le 0 b \u00b7 exact (hn.pow_nonpos ha).trans_lt (pow_pos hb _) obtain \u27e8c, hac\u27e9 := exists_add_of_le ha obtain \u27e8d, hbd\u27e9 := exists_add_of_le hb have hd := nonneg_of_le_add_right (hb.trans_eq hbd) refine lt_of_add_lt_add_right (a := c ^ n + d ^ n) ?_ dsimp calc a ^ n + (c ^ n + d ^ n) = d ^ n := by rw [\u2190 add_assoc, hn.pow_add_pow_eq_zero hac.symm, zero_add] _ < c ^ n := pow_lt_pow_left\u2080 ?_ hd hn\u2080 _ = b ^ n + (c ^ n + d ^ n) := by rw [add_left_comm, hn.pow_add_pow_eq_zero hbd.symm, add_zero] refine lt_of_add_lt_add_right (a := a + b) ?_ rwa [add_rotate', \u2190 hbd, add_zero, add_left_comm, \u2190 add_assoc, \u2190 hac, zero_add]"
+    ]
+  },
+  {
+    "name": "abs_mul",
+    "stmt": "\u2200 (a b : \u03b1) : |a * b| = |a| * |b|",
+    "gold": [
+      "rw [abs_eq (mul_nonneg (abs_nonneg a) (abs_nonneg b))] rcases le_total a 0 with ha | ha <",
+      "> rcases le_total b 0 with hb | hb <",
+      "> simp only [abs_of_nonpos, abs_of_nonneg, true_or, or_true, eq_self_iff_true, neg_mul, mul_neg, neg_neg, *]"
+    ]
+  },
+  {
+    "name": "Even.pow_abs",
+    "stmt": "\u2200 (hn : Even n) (a : \u03b1) : |a| ^ n = a ^ n",
+    "gold": [
+      "rw [\u2190 abs_pow, abs_eq_self]",
+      "exact hn.pow_nonneg _"
+    ]
+  },
+  {
+    "name": "abs_unit_intCast",
+    "stmt": "\u2200 (a : \u2124\u02e3) : |((a : \u2124) : \u03b1)| = 1",
+    "gold": [
+      "cases Int.units_eq_one_or a <",
+      "> simp_all"
+    ]
+  },
+  {
+    "name": "abs_dvd",
+    "stmt": "\u2200 (a b : \u03b1) : |a| \u2223 b \u2194 a \u2223 b",
+    "gold": [
+      "cases' abs_choice a with h h <",
+      "> simp only [h, neg_dvd]"
+    ]
+  },
+  {
+    "name": "dvd_abs",
+    "stmt": "\u2200 (a b : \u03b1) : a \u2223 |b| \u2194 a \u2223 b",
+    "gold": [
+      "cases' abs_choice b with h h <",
+      "> simp only [h, dvd_neg]"
+    ]
+  },
+  {
+    "name": "isUnit_ne_iff_eq_neg",
+    "stmt": "\u2200 (hu : IsUnit u) (hv : IsUnit v) : u \u2260 v \u2194 u = -v",
+    "gold": [
+      "obtain rfl | rfl := isUnit_eq_one_or hu <",
+      "> obtain rfl | rfl := isUnit_eq_one_or hv <",
+      "> decide"
+    ]
+  },
+  {
+    "name": "eq_one_iff_eq_one_of_mul_eq_one",
+    "stmt": "\u2200 {a b : M} (h : a * b = 1) : a = 1 \u2194 b = 1",
+    "gold": [
+      "constructor <",
+      "> (rintro rfl",
+      "simpa using h)"
+    ]
+  },
+  {
+    "name": "mul_div_mul_right_eq_div",
+    "stmt": "\u2200 (a b c : G) : a * c / (b * c) = a / b",
+    "gold": [
+      "rw [div_mul_eq_div_div_swap]",
+      "simp only [mul_left_inj, eq_self_iff_true, mul_div_cancel_right]"
+    ]
+  },
+  {
+    "name": "translate_translate",
+    "stmt": "\u2200 (a b : G) (f : G \u2192 \u03b1) : \u03c4 a (\u03c4 b f) = \u03c4 (a + b) f",
+    "gold": [
+      "ext",
+      "simp [sub_sub]"
+    ]
+  },
+  {
+    "name": "translate_add",
+    "stmt": "\u2200 (a b : G) (f : G \u2192 \u03b1) : \u03c4 (a + b) f = \u03c4 a (\u03c4 b f)",
+    "gold": [
+      "ext",
+      "simp [sub_sub]"
+    ]
+  },
+  {
+    "name": "translate_eq_domAddActMk_vadd",
+    "stmt": "\u2200 (a : G) (f : G \u2192 \u03b1) : \u03c4 a f = DomAddAct.mk (-a) +\u1d65 f",
+    "gold": [
+      "ext",
+      "simp [DomAddAct.vadd_apply, sub_eq_neg_add]"
+    ]
+  },
+  {
+    "name": "Group.toDivInvMonoid_injective",
+    "stmt": "\u2200 {G : Type*} : Injective (@Group.toDivInvMonoid G)",
+    "gold": [
+      "rintro \u27e8\u27e9 \u27e8\u27e9 \u27e8\u27e9",
+      "rfl"
+    ]
+  },
+  {
+    "name": "CommGroup.toGroup_injective",
+    "stmt": "\u2200 {G : Type*} : Injective (@CommGroup.toGroup G)",
+    "gold": [
+      "rintro \u27e8\u27e9 \u27e8\u27e9 \u27e8\u27e9",
+      "rfl"
+    ]
+  },
+  {
+    "name": "coe_fwdDiff\u2097_pow",
+    "stmt": "\u2200 (n : \u2115) : \u2191(fwdDiff\u2097 M G h ^ n) = (fwdDiff h)^[n]",
+    "gold": [
+      "ext",
+      "rw [LinearMap.pow_apply, coe_fwdDiff\u2097]"
+    ]
+  },
+  {
+    "name": "coe_prod",
+    "stmt": "\u2200 (s : Finset \u03b9) (\u03c8 : \u03b9 \u2192 AddChar A M) : \u220f i in s, \u03c8 i = \u220f i in s, \u21d1(\u03c8 i)",
+    "gold": [
+      "induction s using Finset.cons_induction <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "coe_sum",
+    "stmt": "\u2200 (s : Finset \u03b9) (\u03c8 : \u03b9 \u2192 AddChar A M) : \u2211 i in s, \u03c8 i = \u220f i in s, \u21d1(\u03c8 i)",
+    "gold": [
+      "induction s using Finset.cons_induction <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "mulShift_zero",
+    "stmt": "\u2200 (\u03c8 : AddChar R M) : mulShift \u03c8 0 = 1",
+    "gold": [
+      "ext",
+      "rw [mulShift_apply, zero_mul, map_zero_eq_one, one_apply]"
+    ]
+  },
+  {
+    "name": "mulShift_one",
+    "stmt": "\u2200 (\u03c8 : AddChar R M) : mulShift \u03c8 1 = \u03c8",
+    "gold": [
+      "ext",
+      "rw [mulShift_apply, one_mul]"
+    ]
+  },
+  {
+    "name": "comp_div",
+    "stmt": "\u2200 (f : G \u2192* H) (g h : M \u2192* G) : f.comp (g / h) = f.comp g / f.comp h",
+    "gold": [
+      "ext",
+      "simp only [Function.comp_apply, div_apply, map_div, coe_comp]"
+    ]
+  },
+  {
+    "name": "even_mul_succ_self",
+    "stmt": "\u2200 (n : \u2115) : Even (n * (n + 1))",
+    "gold": [
+      "rw [even_mul, even_add_one]",
+      "exact em _"
+    ]
+  },
+  {
+    "name": "mem_closure_singleton",
+    "stmt": "\u2200 {x y : M} : y \u2208 closure ({x} : Set M) \u2194 \u2203 n : \u2115, x ^ n = y",
+    "gold": [
+      "rw [closure_singleton_eq, mem_mrange]",
+      "rfl"
+    ]
+  },
+  {
+    "name": "mem_closure_singleton",
+    "stmt": "\u2200 {x y : A} : y \u2208 closure ({x} : Set A) \u2194 \u2203 n : \u2115, n \u2022 x = y",
+    "gold": [
+      "rw [closure_singleton_eq, AddMonoidHom.mem_mrange]",
+      "rfl"
+    ]
+  },
+  {
+    "name": "mul_val_inv",
+    "stmt": "\u2200 (h : IsUnit a) : a * \u2191h.unit\u207b\u00b9 = 1",
+    "gold": [
+      "rw [\u2190 h.unit.mul_inv]",
+      "congr"
+    ]
+  },
+  {
+    "name": "IsUnit.val_inv_apply",
+    "stmt": "\u2200 (hx : IsUnit x) (i : \u03b9) : (hx.unit\u207b\u00b9).1 i = (hx.apply i).unit\u207b\u00b9",
+    "gold": [
+      "rw [\u2190 Units.inv_eq_val_inv, \u2190 MulEquiv.val_inv_piUnits_apply]",
+      "congr",
+      "ext",
+      "rfl"
+    ]
+  },
+  {
+    "name": "smul_zpow",
+    "stmt": "\u2200 (g : G) (a : H) (n : \u2124) : (g \u2022 a) ^ n = g ^ n \u2022 a ^ n",
+    "gold": [
+      "cases n <",
+      "> simp [smul_pow, smul_inv]"
+    ]
+  },
+  {
+    "name": "conj_mk",
+    "stmt": "\u2200 (a x : G) : SemiconjBy a x (a * x * a\u207b\u00b9)",
+    "gold": [
+      "unfold SemiconjBy",
+      "rw [mul_assoc, inv_mul_cancel, mul_one]"
+    ]
+  },
+  {
+    "name": "mk_semiconjBy",
+    "stmt": "\u2200 (u : M\u02e3) (x : M) : SemiconjBy (\u2191u) x (u * x * \u2191u\u207b\u00b9)",
+    "gold": [
+      "unfold SemiconjBy",
+      "rw [Units.inv_mul_cancel_right]"
+    ]
+  },
+  {
+    "name": "mem_conjugatesOfSet_iff",
+    "stmt": "\u2200 {x : G} : x \u2208 conjugatesOfSet s \u2194 \u2203 a \u2208 s, IsConj a x",
+    "gold": [
+      "erw [Set.mem_iUnion\u2082]",
+      "simp only [conjugatesOf, isConj_iff, Set.mem_setOf_eq, exists_prop]"
+    ]
+  },
+  {
+    "name": "div_mem",
+    "stmt": "\u2200 {x y : M} (hx : x \u2208 H) (hy : y \u2208 H) : x / y \u2208 H",
+    "gold": [
+      "rw [div_eq_mul_inv]",
+      "exact mul_mem hx (inv_mem hy)"
+    ]
+  },
+  {
+    "name": "range_eq_map",
+    "stmt": "\u2200 (f : G \u2192* N) : f.range = (\u22a4 : Subgroup G).map f",
+    "gold": [
+      "ext",
+      "simp"
+    ]
+  },
+  {
+    "name": "map_range",
+    "stmt": "\u2200 (g : N \u2192* P) (f : G \u2192* N) : f.range.map g = (g.comp f).range",
+    "gold": [
+      "rw [range_eq_map, range_eq_map]",
+      "exact (\u22a4 : Subgroup G).map_map g f"
+    ]
+  },
+  {
+    "name": "eq_iff",
+    "stmt": "\u2200 (f : G \u2192* M) {x y : G} : f x = f y \u2194 y\u207b\u00b9 * x \u2208 f.ker",
+    "gold": [
+      "constructor <",
+      "> intro h \u00b7 rw [mem_ker, map_mul, h, \u2190 map_mul, inv_mul_cancel, map_one] \u00b7 rw [\u2190 one_mul x, \u2190 mul_inv_cancel y, mul_assoc, map_mul, mem_ker.1 h, mul_one]"
+    ]
+  },
+  {
+    "name": "comap_map_eq",
+    "stmt": "\u2200 (H : Subgroup G) : comap f (map f H) = H \u2294 f.ker",
+    "gold": [
+      "refine le_antisymm ?_ (sup_le (le_comap_map _ _) (ker_le_comap _ _)) intro x hx",
+      "simp only [exists_prop, mem_map, mem_comap] at hx rcases hx with \u27e8y, hy, hy'\u27e9 rw [\u2190 mul_inv_cancel_left y x] exact mul_mem_sup hy (by simp [mem_ker, hy'])"
+    ]
+  }
+]

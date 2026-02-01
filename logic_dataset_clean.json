@@ -1,0 +1,133 @@
+[
+  {
+    "name": "heq_of_eq_cast",
+    "stmt": "\u2200 (e : \u03b2 = \u03b1) : a = cast e b \u2192 HEq a b",
+    "gold": [
+      "rintro rfl",
+      "simp"
+    ]
+  },
+  {
+    "name": "forall_or_exists_not",
+    "stmt": "\u2200 (P : \u03b1 \u2192 Prop) : (\u2200 a, P a) \u2228 \u2203 a, \u00ac P a",
+    "gold": [
+      "rw [\u2190 not_forall]",
+      "exact em _"
+    ]
+  },
+  {
+    "name": "exists_or_forall_not",
+    "stmt": "\u2200 (P : \u03b1 \u2192 Prop) : (\u2203 a, P a) \u2228 \u2200 a, \u00ac P a",
+    "gold": [
+      "rw [\u2190 not_exists]",
+      "exact em _"
+    ]
+  },
+  {
+    "name": "beq_eq_decide",
+    "stmt": "\u2200 {\u03b1 : Type*} [BEq \u03b1] [LawfulBEq \u03b1] {a b : \u03b1} : (a == b) = decide (a = b)",
+    "gold": [
+      "rw [\u2190 beq_iff_eq (a := a) (b := b)] cases a == b <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "Unique.bijective",
+    "stmt": "\u2200 {A B} [Unique A] [Unique B] {f : A \u2192 B} : Function.Bijective f",
+    "gold": [
+      "rw [Function.bijective_iff_has_inverse] refine \u27e8default, ?_, ?_\u27e9 <",
+      "> intro x <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "iff_comp",
+    "stmt": "\u2200 {r : Prop \u2192 \u03b1 \u2192 Prop} : (\u00b7 \u2194 \u00b7) \u2218r r = r",
+    "gold": [
+      "have : (\u00b7 \u2194 \u00b7) = (\u00b7 = \u00b7) := by funext a b",
+      "exact iff_eq_eq rw [this, eq_comp]"
+    ]
+  },
+  {
+    "name": "comp_iff",
+    "stmt": "\u2200 {r : \u03b1 \u2192 Prop \u2192 Prop} : r \u2218r (\u00b7 \u2194 \u00b7) = r",
+    "gold": [
+      "have : (\u00b7 \u2194 \u00b7) = (\u00b7 = \u00b7) := by funext a b",
+      "exact iff_eq_eq rw [this, comp_eq]"
+    ]
+  },
+  {
+    "name": "reflTransGen_iff_eq",
+    "stmt": "\u2200 (h : \u2200 b, \u00acr a b) : ReflTransGen r a b \u2194 b = a",
+    "gold": [
+      "rw [cases_head_iff]",
+      "simp [h, eq_comm]"
+    ]
+  },
+  {
+    "name": "cutExpand_add_right",
+    "stmt": "\u2200 {s' s} (t) : CutExpand r (s' + t) (s + t) \u2194 CutExpand r s' s",
+    "gold": [
+      "convert cutExpand_add_left t using 2 <",
+      "> apply add_comm"
+    ]
+  },
+  {
+    "name": "exists_pair_lt",
+    "stmt": "\u2200 (\u03b1 : Type*) [Nontrivial \u03b1] [LinearOrder \u03b1] : \u2203 x y : \u03b1, x < y",
+    "gold": [
+      "rcases exists_pair_ne \u03b1 with \u27e8x, y, hxy\u27e9 cases lt_or_gt_of_ne hxy <",
+      "> exact \u27e8_, _, \u2039_\u203a\u27e9"
+    ]
+  },
+  {
+    "name": "swapCore_self",
+    "stmt": "\u2200 (r a : \u03b1) : swapCore a a r = r",
+    "gold": [
+      "unfold swapCore split_ifs <",
+      "> simp [*]"
+    ]
+  },
+  {
+    "name": "swapCore_swapCore",
+    "stmt": "\u2200 (r a b : \u03b1) : swapCore a b (swapCore a b r) = r",
+    "gold": [
+      "unfold swapCore",
+      "split_ifs <",
+      "> cc"
+    ]
+  },
+  {
+    "name": "swap_apply_right",
+    "stmt": "\u2200 (a b : \u03b1) : swap a b b = a",
+    "gold": [
+      "by_cases h : b = a <",
+      "> simp [swap_apply_def, h]"
+    ]
+  },
+  {
+    "name": "cast_eq_iff_heq",
+    "stmt": "\u2200 {\u03b1 \u03b2} (h : \u03b1 = \u03b2) {a : \u03b1} {b : \u03b2} : Equiv.cast h a = b \u2194 HEq a b",
+    "gold": [
+      "subst h",
+      "simp [coe_refl]"
+    ]
+  },
+  {
+    "name": "decode_ge_two",
+    "stmt": "\u2200 (n) (h : 2 \u2264 n) : (decode n : Option Bool) = none",
+    "gold": [
+      "suffices decodeSum n = none by change (decodeSum n).bind _ = none rw [this] rfl have : 1 \u2264 n / 2 := by rw [Nat.le_div_iff_mul_le] exacts [h, by decide] cases' exists_eq_succ_of_ne_zero (_root_.ne_of_gt this) with m e simp only [decodeSum, boddDiv2_eq, div2_val]",
+      "cases bodd n <",
+      "> simp [e]"
+    ]
+  },
+  {
+    "name": "Subtype.encode_eq",
+    "stmt": "\u2200 (a : Subtype P) : encode a = encode a.val",
+    "gold": [
+      "cases a",
+      "rfl"
+    ]
+  }
+]

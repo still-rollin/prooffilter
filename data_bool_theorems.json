@@ -1,0 +1,322 @@
+[
+  {
+    "name": "count_add_count_not",
+    "stmt": "\u2200 (l : List Bool) (b : Bool) : count b l + count (!b) l = length l",
+    "gold": [
+      "rw [add_comm, count_not_add_count]"
+    ]
+  },
+  {
+    "name": "all_iff_forall_prop",
+    "stmt": "\u2200 : (all l fun a => p a) \u2194 \u2200 a \u2208 l, p a",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "any_iff_exists_prop",
+    "stmt": "\u2200 : (any l fun a => p a) \u2194 \u2203 a \u2208 l, p a",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "true_eq_false_eq_False",
+    "stmt": "\u2200 : \u00actrue = false",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "false_eq_true_eq_False",
+    "stmt": "\u2200 : \u00acfalse = true",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "eq_false_eq_not_eq_true",
+    "stmt": "\u2200 (b : Bool) : (\u00acb = true) = (b = false)",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "eq_true_eq_not_eq_false",
+    "stmt": "\u2200 (b : Bool) : (\u00acb = false) = (b = true)",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "not_eq_true_eq_eq_false",
+    "stmt": "\u2200 (a : Bool) : (not a = true) = (a = false)",
+    "gold": [
+      "cases a <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "not_eq_false_eq_eq_true",
+    "stmt": "\u2200 (a : Bool) : (not a = false) = (a = true)",
+    "gold": [
+      "cases a <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "coe_false",
+    "stmt": "\u2200 : \u2191false = False",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "coe_true",
+    "stmt": "\u2200 : \u2191true = True",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "coe_sort_false",
+    "stmt": "\u2200 : (false : Prop) = False",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "coe_sort_true",
+    "stmt": "\u2200 : (true : Prop) = True",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "decide_iff",
+    "stmt": "\u2200 (p : Prop) [d : Decidable p] : decide p = true \u2194 p",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "bool_iff_false",
+    "stmt": "\u2200 {b : Bool} : \u00acb \u2194 b = false",
+    "gold": [
+      "cases b <",
+      "> decide"
+    ]
+  },
+  {
+    "name": "coe_xor_iff",
+    "stmt": "\u2200 (a b : Bool) : xor a b \u2194 Xor' (a = true) (b = true)",
+    "gold": [
+      "cases a <",
+      "> cases b <",
+      "> decide"
+    ]
+  },
+  {
+    "name": "dichotomy",
+    "stmt": "\u2200 (b : Bool) : b = false \u2228 b = true",
+    "gold": [
+      "cases b <",
+      "> simp"
+    ]
+  },
+  {
+    "name": "or_inl",
+    "stmt": "\u2200 {a b : Bool} (H : a) : a || b",
+    "gold": [
+      "simp [H]"
+    ]
+  },
+  {
+    "name": "or_inr",
+    "stmt": "\u2200 {a b : Bool} (H : b) : a || b",
+    "gold": [
+      "cases a <",
+      "> simp [H]"
+    ]
+  },
+  {
+    "name": "and_elim_left",
+    "stmt": "\u2200 : \u2200 {a b : Bool}, a && b \u2192 a",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "and_intro",
+    "stmt": "\u2200 : \u2200 {a b : Bool}, a \u2192 b \u2192 a && b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "and_elim_right",
+    "stmt": "\u2200 : \u2200 {a b : Bool}, a && b \u2192 b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "eq_not_iff",
+    "stmt": "\u2200 : \u2200 {a b : Bool}, a = !b \u2194 a \u2260 b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "not_eq_iff",
+    "stmt": "\u2200 : \u2200 {a b : Bool}, !a = b \u2194 a \u2260 b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "not_ne_self",
+    "stmt": "\u2200 : \u2200 b : Bool, (!b) \u2260 b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "self_ne_not",
+    "stmt": "\u2200 : \u2200 b : Bool, b \u2260 !b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "eq_or_eq_not",
+    "stmt": "\u2200 : \u2200 a b, a = b \u2228 a = !b",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "not_iff_not",
+    "stmt": "\u2200 : \u2200 {b : Bool}, !b \u2194 \u00acb",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "bne_eq_xor",
+    "stmt": "\u2200 : bne = xor",
+    "gold": [
+      "funext a b",
+      "revert a b",
+      "decide"
+    ]
+  },
+  {
+    "name": "xor_iff_ne",
+    "stmt": "\u2200 : \u2200 {x y : Bool}, xor x y = true \u2194 x \u2260 y",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "lt_iff",
+    "stmt": "\u2200 : \u2200 {x y : Bool}, x < y \u2194 x = false \u2227 y = true",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "le_iff_imp",
+    "stmt": "\u2200 : \u2200 {x y : Bool}, x \u2264 y \u2194 x \u2192 y",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "and_le_left",
+    "stmt": "\u2200 : \u2200 x y : Bool, (x && y) \u2264 x",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "and_le_right",
+    "stmt": "\u2200 : \u2200 x y : Bool, (x && y) \u2264 y",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "le_and",
+    "stmt": "\u2200 : \u2200 {x y z : Bool}, x \u2264 y \u2192 x \u2264 z \u2192 x \u2264 (y && z)",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "left_le_or",
+    "stmt": "\u2200 : \u2200 x y : Bool, x \u2264 (x || y)",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "right_le_or",
+    "stmt": "\u2200 : \u2200 x y : Bool, y \u2264 (x || y)",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "or_le",
+    "stmt": "\u2200 : \u2200 {x y z}, x \u2264 z \u2192 y \u2264 z \u2192 (x || y) \u2264 z",
+    "gold": [
+      "decide"
+    ]
+  },
+  {
+    "name": "ofNat_le_ofNat",
+    "stmt": "\u2200 {n m : Nat} (h : n \u2264 m) : ofNat n \u2264 ofNat m",
+    "gold": [
+      "simp only [ofNat, ne_eq, _root_.decide_not] cases Nat.decEq n 0 with | isTrue hn => rw [_root_.decide_eq_true hn]",
+      "exact Bool.false_le _ | isFalse hn => cases Nat.decEq m 0 with | isFalse hm => rw [_root_.decide_eq_false hm]",
+      "exact Bool.le_true _ | isTrue hm => subst hm",
+      "have h := Nat.le_antisymm h (Nat.zero_le n)",
+      "contradiction"
+    ]
+  },
+  {
+    "name": "toNat_le_toNat",
+    "stmt": "\u2200 {b\u2080 b\u2081 : Bool} (h : b\u2080 \u2264 b\u2081) : toNat b\u2080 \u2264 toNat b\u2081",
+    "gold": [
+      "cases b\u2080 <",
+      "> cases b\u2081 <",
+      "> simp_all +decide"
+    ]
+  },
+  {
+    "name": "ofNat_toNat",
+    "stmt": "\u2200 (b : Bool) : ofNat (toNat b) = b",
+    "gold": [
+      "cases b <",
+      "> rfl"
+    ]
+  },
+  {
+    "name": "apply_apply_apply",
+    "stmt": "\u2200 (f : Bool \u2192 Bool) (x : Bool) : f (f (f x)) = f x",
+    "gold": [
+      "cases x <",
+      "> cases h\u2081 : f true <",
+      "> cases h\u2082 : f false <",
+      "> simp only [h\u2081, h\u2082]"
+    ]
+  },
+  {
+    "name": "range_eq",
+    "stmt": "\u2200 {\u03b1 : Type*} (f : Bool \u2192 \u03b1) : range f = {f false, f true}",
+    "gold": [
+      "rw [\u2190 image_univ, univ_eq, image_pair]"
+    ]
+  }
+]

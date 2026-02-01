@@ -1,0 +1,677 @@
+[
+  {
+    "name": "cons_val_succ",
+    "stmt": "\u2200 (x : \u03b1) (u : Fin m \u2192 \u03b1) (i : Fin m) : vecCons x u i.succ = u i",
+    "gold": [
+      "simp [vecCons]"
+    ]
+  },
+  {
+    "name": "tail_cons",
+    "stmt": "\u2200 (x : \u03b1) (u : Fin m \u2192 \u03b1) : vecTail (vecCons x u) = u",
+    "gold": [
+      "ext simp [vecTail]"
+    ]
+  },
+  {
+    "name": "range_cons_empty",
+    "stmt": "\u2200 (x : \u03b1) (u : Fin 0 \u2192 \u03b1) : Set.range (Matrix.vecCons x u) = {x}",
+    "gold": [
+      "rw [range_cons, range_empty, Set.union_empty]"
+    ]
+  },
+  {
+    "name": "cons_val_fin_one",
+    "stmt": "\u2200 (x : \u03b1) (u : Fin 0 \u2192 \u03b1) : \u2200 (i : Fin 1), vecCons x u i = x",
+    "gold": [
+      "rw [Fin.forall_fin_one] rfl"
+    ]
+  },
+  {
+    "name": "empty_vecAppend",
+    "stmt": "\u2200 (v : Fin n \u2192 \u03b1) : vecAppend n.zero_add.symm ![] v = v",
+    "gold": [
+      "ext simp [vecAppend_eq_ite]"
+    ]
+  },
+  {
+    "name": "empty_vecAlt0",
+    "stmt": "\u2200 (\u03b1) {h} : vecAlt0 h (![] : Fin 0 \u2192 \u03b1) = ![]",
+    "gold": [
+      "simp [eq_iff_true_of_subsingleton]"
+    ]
+  },
+  {
+    "name": "empty_vecAlt1",
+    "stmt": "\u2200 (\u03b1) {h} : vecAlt1 h (![] : Fin 0 \u2192 \u03b1) = ![]",
+    "gold": [
+      "simp [eq_iff_true_of_subsingleton]"
+    ]
+  },
+  {
+    "name": "lt_last_iff_ne_last",
+    "stmt": "\u2200 {a : Fin (n + 1)} : a < last n \u2194 a \u2260 last n",
+    "gold": [
+      "simp [Fin.lt_iff_le_and_ne, le_last]"
+    ]
+  },
+  {
+    "name": "min_val",
+    "stmt": "\u2200 {a : Fin n} : min (a : \u2115) n = a",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "max_val",
+    "stmt": "\u2200 {a : Fin n} : max (a : \u2115) n = n",
+    "gold": [
+      "simp"
+    ]
+  },
+  {
+    "name": "rev_eq_iff",
+    "stmt": "\u2200 {i j : Fin n} : rev i = j \u2194 i = rev j",
+    "gold": [
+      "rw [\u2190 rev_inj, rev_rev]"
+    ]
+  },
+  {
+    "name": "rev_lt_iff",
+    "stmt": "\u2200 {i j : Fin n} : rev i < j \u2194 rev j < i",
+    "gold": [
+      "rw [\u2190 rev_lt_rev, rev_rev]"
+    ]
+  },
+  {
+    "name": "rev_le_iff",
+    "stmt": "\u2200 {i j : Fin n} : rev i \u2264 j \u2194 rev j \u2264 i",
+    "gold": [
+      "rw [\u2190 rev_le_rev, rev_rev]"
+    ]
+  },
+  {
+    "name": "lt_rev_iff",
+    "stmt": "\u2200 {i j : Fin n} : i < rev j \u2194 j < rev i",
+    "gold": [
+      "rw [\u2190 rev_lt_rev, rev_rev]"
+    ]
+  },
+  {
+    "name": "le_rev_iff",
+    "stmt": "\u2200 {i j : Fin n} : i \u2264 rev j \u2194 j \u2264 rev i",
+    "gold": [
+      "rw [\u2190 rev_le_rev, rev_rev]"
+    ]
+  },
+  {
+    "name": "one_lt_last",
+    "stmt": "\u2200 [NeZero n] : 1 < last (n + 1)",
+    "gold": [
+      "rw [lt_iff_val_lt_val, val_one, val_last, Nat.lt_add_left_iff_pos, Nat.pos_iff_ne_zero] exact NeZero.ne n"
+    ]
+  },
+  {
+    "name": "nontrivial_iff_two_le",
+    "stmt": "\u2200 : Nontrivial (Fin n) \u2194 2 \u2264 n",
+    "gold": [
+      "rcases n with (_ | _ | n) <",
+      "> simp [Fin.nontrivial, not_nontrivial, Nat.succ_le_iff]"
+    ]
+  },
+  {
+    "name": "natCast_eq_last",
+    "stmt": "\u2200 (n) : (n : Fin (n + 1)) = Fin.last n",
+    "gold": [
+      "ext",
+      "simp"
+    ]
+  },
+  {
+    "name": "le_val_last",
+    "stmt": "\u2200 (i : Fin (n + 1)) : i \u2264 n",
+    "gold": [
+      "rw [Fin.natCast_eq_last] exact Fin.le_last i"
+    ]
+  },
+  {
+    "name": "natCast_le_natCast",
+    "stmt": "\u2200 (han : a \u2264 n) (hbn : b \u2264 n) : (a : Fin (n + 1)) \u2264 b \u2194 a \u2264 b",
+    "gold": [
+      "rw [\u2190 Nat.lt_succ_iff] at han hbn simp [le_iff_val_le_val, -val_fin_le, Nat.mod_eq_of_lt, han, hbn]"
+    ]
+  },
+  {
+    "name": "natCast_lt_natCast",
+    "stmt": "\u2200 (han : a \u2264 n) (hbn : b \u2264 n) : (a : Fin (n + 1)) < b \u2194 a < b",
+    "gold": [
+      "rw [\u2190 Nat.lt_succ_iff] at han hbn",
+      "simp [lt_iff_val_lt_val, Nat.mod_eq_of_lt, han, hbn]"
+    ]
+  },
+  {
+    "name": "nonempty_embedding_iff",
+    "stmt": "\u2200 : Nonempty (Fin n \u21aa Fin m) \u2194 n \u2264 m",
+    "gold": [
+      "refine \u27e8fun h \u21a6 ?_, fun h \u21a6 \u27e8castLEEmb h\u27e9\u27e9 induction n generalizing m with | zero => exact m.zero_le | succ n ihn => cases' h with e rcases exists_eq_succ_of_ne_zero (pos_iff_nonempty.2 (Nonempty.map e inferInstance)).ne' with \u27e8m, rfl\u27e9 refine Nat.succ_le_succ <| ihn \u27e8?_\u27e9 refine \u27e8fun i \u21a6 (e.setValue 0 0 i.succ).pred (mt e.setValue_eq_iff.1 i.succ_ne_zero), fun i j h \u21a6 ?_\u27e9 simpa only [pred_inj, EmbeddingLike.apply_eq_iff_eq, succ_inj] using h"
+    ]
+  },
+  {
+    "name": "_root_.finCongr_refl",
+    "stmt": "\u2200 (h : n = n := rfl) : finCongr h = Equiv.refl (Fin n)",
+    "gold": [
+      "ext",
+      "simp"
+    ]
+  },
+  {
+    "name": "_root_.finCongr_eq_equivCast",
+    "stmt": "\u2200 (h : n = m) : finCongr h = .cast (h \u25b8 rfl)",
+    "gold": [
+      "subst h",
+      "simp"
+    ]
+  },
+  {
+    "name": "cast_eq_cast",
+    "stmt": "\u2200 (h : n = m) : (cast h : Fin n \u2192 Fin m) = _root_.cast (h \u25b8 rfl)",
+    "gold": [
+      "subst h ext rfl"
+    ]
+  },
+  {
+    "name": "castSucc_lt_or_lt_succ",
+    "stmt": "\u2200 (p : Fin (n + 1)) (i : Fin n) : castSucc i < p \u2228 p < i.succ",
+    "gold": [
+      "simp [Fin.lt_def, -val_fin_lt]",
+      "omega"
+    ]
+  },
+  {
+    "name": "succ_le_or_le_castSucc",
+    "stmt": "\u2200 (p : Fin (n + 1)) (i : Fin n) : succ i \u2264 p \u2228 p \u2264 i.castSucc",
+    "gold": [
+      "rw [le_castSucc_iff, \u2190 castSucc_lt_iff_succ_le] exact p.castSucc_lt_or_lt_succ i"
+    ]
+  },
+  {
+    "name": "castSucc_ne_zero_of_lt",
+    "stmt": "\u2200 {p i : Fin n} (h : p < i) : castSucc i \u2260 0",
+    "gold": [
+      "cases n \u00b7 exact i.elim0 \u00b7 rw [castSucc_ne_zero_iff', Ne, Fin.ext_iff] exact ((zero_le _).trans_lt h).ne'"
+    ]
+  },
+  {
+    "name": "succ_ne_last_of_lt",
+    "stmt": "\u2200 {p i : Fin n} (h : i < p) : succ i \u2260 last n",
+    "gold": [
+      "cases n \u00b7 exact i.elim0 \u00b7 rw [succ_ne_last_iff, Ne, Fin.ext_iff] exact ((le_last _).trans_lt' h).ne"
+    ]
+  },
+  {
+    "name": "coe_eq_castSucc",
+    "stmt": "\u2200 {a : Fin n} : (a : Fin (n + 1)) = castSucc a",
+    "gold": [
+      "ext exact val_cast_of_lt (Nat.lt.step a.is_lt)"
+    ]
+  },
+  {
+    "name": "coe_succ_lt_iff_lt",
+    "stmt": "\u2200 {n : \u2115} {j k : Fin n} : (j : Fin <| n + 1) < k \u2194 j < k",
+    "gold": [
+      "simp only [coe_eq_castSucc, castSucc_lt_castSucc_iff]"
+    ]
+  },
+  {
+    "name": "pred_lt_iff",
+    "stmt": "\u2200 {j : Fin n} {i : Fin (n + 1)} (hi : i \u2260 0) : pred i hi < j \u2194 i < succ j",
+    "gold": [
+      "rw [\u2190 succ_lt_succ_iff, succ_pred]"
+    ]
+  },
+  {
+    "name": "lt_pred_iff",
+    "stmt": "\u2200 {j : Fin n} {i : Fin (n + 1)} (hi : i \u2260 0) : j < pred i hi \u2194 succ j < i",
+    "gold": [
+      "rw [\u2190 succ_lt_succ_iff, succ_pred]"
+    ]
+  },
+  {
+    "name": "pred_le_iff",
+    "stmt": "\u2200 {j : Fin n} {i : Fin (n + 1)} (hi : i \u2260 0) : pred i hi \u2264 j \u2194 i \u2264 succ j",
+    "gold": [
+      "rw [\u2190 succ_le_succ_iff, succ_pred]"
+    ]
+  },
+  {
+    "name": "le_pred_iff",
+    "stmt": "\u2200 {j : Fin n} {i : Fin (n + 1)} (hi : i \u2260 0) : j \u2264 pred i hi \u2194 succ j \u2264 i",
+    "gold": [
+      "rw [\u2190 succ_le_succ_iff, succ_pred]"
+    ]
+  },
+  {
+    "name": "succAbove_ne",
+    "stmt": "\u2200 (p : Fin (n + 1)) (i : Fin n) : p.succAbove i \u2260 p",
+    "gold": [
+      "rcases p.castSucc_lt_or_lt_succ i with (h | h) \u00b7 rw [succAbove_of_castSucc_lt _ _ h] exact Fin.ne_of_lt h \u00b7 rw [succAbove_of_lt_succ _ _ h] exact Fin.ne_of_gt h"
+    ]
+  },
+  {
+    "name": "succAbove_right_injective",
+    "stmt": "\u2200 : Injective p.succAbove",
+    "gold": [
+      "rintro i j hij unfold succAbove at hij split_ifs at hij with hi hj hj \u00b7 exact castSucc_injective _ hij \u00b7 rw [hij] at hi cases hj <| Nat.lt_trans j.castSucc_lt_succ hi \u00b7 rw [\u2190 hij] at hj cases hi <| Nat.lt_trans i.castSucc_lt_succ hj \u00b7 exact succ_injective _ hij"
+    ]
+  },
+  {
+    "name": "succAbove_ne_zero_zero",
+    "stmt": "\u2200 [NeZero n] {a : Fin (n + 1)} (ha : a \u2260 0) : a.succAbove 0 = 0",
+    "gold": [
+      "rw [Fin.succAbove_of_castSucc_lt] \u00b7 exact castSucc_zero' \u00b7 exact Fin.pos_iff_ne_zero.2 ha"
+    ]
+  },
+  {
+    "name": "succAbove_zero_apply",
+    "stmt": "\u2200 (i : Fin n) : succAbove 0 i = succ i",
+    "gold": [
+      "rw [succAbove_zero]"
+    ]
+  },
+  {
+    "name": "succAbove_last_apply",
+    "stmt": "\u2200 (i : Fin n) : succAbove (last n) i = castSucc i",
+    "gold": [
+      "rw [succAbove_last]"
+    ]
+  },
+  {
+    "name": "succAbove_pos",
+    "stmt": "\u2200 [NeZero n] (p : Fin (n + 1)) (i : Fin n) (h : 0 < i) : 0 < p.succAbove i",
+    "gold": [
+      "by_cases H : castSucc i < p \u00b7 simpa [succAbove_of_castSucc_lt _ _ H] using castSucc_pos' h \u00b7 simp [succAbove_of_le_castSucc _ _ (Fin.not_lt.1 H)]"
+    ]
+  },
+  {
+    "name": "exists_succAbove_eq",
+    "stmt": "\u2200 {x y : Fin (n + 1)} (h : x \u2260 y) : \u2203 z, y.succAbove z = x",
+    "gold": [
+      "obtain hxy | hyx := Fin.lt_or_lt_of_ne h exacts [\u27e8_, succAbove_castPred_of_lt _ _ hxy\u27e9, \u27e8_, succAbove_pred_of_lt _ _ hyx\u27e9]"
+    ]
+  },
+  {
+    "name": "one_succAbove_zero",
+    "stmt": "\u2200 {n : \u2115} : (1 : Fin (n + 2)).succAbove 0 = 0",
+    "gold": [
+      "rfl"
+    ]
+  },
+  {
+    "name": "predAbove_succ_of_le",
+    "stmt": "\u2200 (p i : Fin n) (h : p \u2264 i) : p.predAbove (succ i) = i",
+    "gold": [
+      "rw [predAbove_of_succ_le _ _ (succ_le_succ_iff.mpr h), pred_succ]"
+    ]
+  },
+  {
+    "name": "predAbove_castSucc_of_le",
+    "stmt": "\u2200 (p i : Fin n) (h : i \u2264 p) : p.predAbove (castSucc i) = i",
+    "gold": [
+      "rw [predAbove_of_le_castSucc _ _ (castSucc_le_castSucc_iff.mpr h), castPred_castSucc]"
+    ]
+  },
+  {
+    "name": "succ_predAbove_zero",
+    "stmt": "\u2200 [NeZero n] {j : Fin (n + 1)} (h : j \u2260 0) : succ (predAbove 0 j) = j",
+    "gold": [
+      "rcases exists_succ_eq_of_ne_zero h with \u27e8k, rfl\u27e9 rw [predAbove_zero_succ]"
+    ]
+  },
+  {
+    "name": "predAbove_succAbove",
+    "stmt": "\u2200 (p : Fin n) (i : Fin n) : p.predAbove ((castSucc p).succAbove i) = i",
+    "gold": [
+      "obtain h | h := p.le_or_lt i \u00b7 rw [succAbove_castSucc_of_le _ _ h, predAbove_succ_of_le _ _ h] \u00b7 rw [succAbove_castSucc_of_lt _ _ h, predAbove_castSucc_of_le _ _ <| Fin.le_of_lt h]"
+    ]
+  },
+  {
+    "name": "modNat_rev",
+    "stmt": "\u2200 (i : Fin (m * n)) : i.rev.modNat = i.modNat.rev",
+    "gold": [
+      "ext have H\u2081 : i % n + 1 \u2264 n := i.modNat.is_lt have H\u2082 : i / n < m := i.divNat.is_lt simp only [coe_modNat, val_rev] calc (m * n - (i + 1)) % n = (m * n - ((i / n) * n + i % n + 1)) % n := by rw [Nat.div_add_mod'] _ = ((m - i / n - 1) * n + (n - (i % n + 1))) % n := by rw [Nat.mul_sub_right_distrib, Nat.one_mul, Nat.sub_add_sub_cancel _ H\u2081, Nat.mul_sub_right_distrib, Nat.sub_sub, Nat.add_assoc] exact Nat.le_mul_of_pos_left _ <| Nat.le_sub_of_add_le' H\u2082 _ = n - (i % n + 1) := by rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt]",
+      "exact i.modNat.rev.is_lt"
+    ]
+  },
+  {
+    "name": "coe_fin_one",
+    "stmt": "\u2200 (a : Fin 1) : (a : \u2115) = 0",
+    "gold": [
+      "simp [Subsingleton.elim a 0]"
+    ]
+  },
+  {
+    "name": "eq_one_of_neq_zero",
+    "stmt": "\u2200 (i : Fin 2) (hi : i \u2260 0) : i = 1",
+    "gold": [
+      "fin_omega"
+    ]
+  },
+  {
+    "name": "coe_neg_one",
+    "stmt": "\u2200 : \u2191(-1 : Fin (n + 1)) = n",
+    "gold": [
+      "cases n \u00b7 simp rw [Fin.coe_neg, Fin.val_one, Nat.add_one_sub_one, Nat.mod_eq_of_lt] constructor"
+    ]
+  },
+  {
+    "name": "add_one_le_of_lt",
+    "stmt": "\u2200 {n : \u2115} {a b : Fin (n + 1)} (h : a < b) : a + 1 \u2264 b",
+    "gold": [
+      "cases n <",
+      "> fin_omega"
+    ]
+  },
+  {
+    "name": "exists_eq_add_of_le",
+    "stmt": "\u2200 {n : \u2115} {a b : Fin n} (h : a \u2264 b) : \u2203 k \u2264 b, b = a + k",
+    "gold": [
+      "obtain \u27e8k, hk\u27e9 : \u2203 k : \u2115, (b : \u2115) = a + k := Nat.exists_eq_add_of_le h have hkb : k \u2264 b := by omega refine \u27e8\u27e8k, hkb.trans_lt b.is_lt\u27e9, hkb, ?_\u27e9 simp [Fin.ext_iff, Fin.val_add, \u2190 hk, Nat.mod_eq_of_lt b.is_lt]"
+    ]
+  },
+  {
+    "name": "sub_succ_le_sub_of_le",
+    "stmt": "\u2200 {n : \u2115} {u v : Fin (n + 2)} (h : u < v) : v - (u + 1) < v - u",
+    "gold": [
+      "fin_omega"
+    ]
+  },
+  {
+    "name": "even_of_val",
+    "stmt": "\u2200 {n : \u2115} {k : Fin n} (h : Even k.val) : Even k",
+    "gold": [
+      "have : NeZero n := \u27e8k.pos.ne'\u27e9 rw [\u2190 Fin.cast_val_eq_self k] exact h.natCast"
+    ]
+  },
+  {
+    "name": "odd_of_val",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] {k : Fin n} (h : Odd k.val) : Odd k",
+    "gold": [
+      "rw [\u2190 Fin.cast_val_eq_self k] exact h.natCast"
+    ]
+  },
+  {
+    "name": "even_of_odd",
+    "stmt": "\u2200 {n : \u2115} (hn : Odd n) (k : Fin n) : Even k",
+    "gold": [
+      "have : NeZero n := \u27e8k.pos.ne'\u27e9 rcases k.val.even_or_odd with hk | hk \u00b7 exact even_of_val hk \u00b7 simpa using (hk.add_odd hn).natCast (\u03b1 := Fin n)"
+    ]
+  },
+  {
+    "name": "odd_of_odd",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] (hn : Odd n) (k : Fin n) : Odd k",
+    "gold": [
+      "rcases k.val.even_or_odd with hk | hk \u00b7 simpa using (Even.add_odd hk hn).natCast (R := Fin n) \u00b7 exact odd_of_val hk"
+    ]
+  },
+  {
+    "name": "even_iff_of_even",
+    "stmt": "\u2200 {n : \u2115} (hn : Even n) {k : Fin n} : Even k \u2194 Even k.val",
+    "gold": [
+      "rcases hn with \u27e8n, rfl\u27e9 refine \u27e8?_, even_of_val\u27e9 rintro \u27e8l, rfl\u27e9 rw [val_add_eq_ite] split_ifs with h <",
+      "> simp [Nat.even_sub, *]"
+    ]
+  },
+  {
+    "name": "odd_iff_of_even",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] (hn : Even n) {k : Fin n} : Odd k \u2194 Odd k.val",
+    "gold": [
+      "rcases hn with \u27e8n, rfl\u27e9 refine \u27e8?_, odd_of_val\u27e9 rintro \u27e8l, rfl\u27e9 rw [val_add, val_mul, val_one', show Fin.val 2 = 2 % _ from rfl] simp only [Nat.mod_mul_mod, Nat.add_mod_mod, Nat.mod_add_mod, Nat.odd_iff] rw [Nat.mod_mod_of_dvd _ \u27e8n, (two_mul n).symm\u27e9, \u2190 Nat.odd_iff, Nat.odd_add_one, Nat.not_odd_iff_even] simp"
+    ]
+  },
+  {
+    "name": "even_iff",
+    "stmt": "\u2200 {n : \u2115} {k : Fin n} : Even k \u2194 (Odd n \u2228 Even k.val)",
+    "gold": [
+      "refine \u27e8fun hk \u21a6 ?_, or_imp.mpr \u27e8(even_of_odd \u00b7 k), even_of_val\u27e9\u27e9 rw [\u2190 Nat.not_even_iff_odd, \u2190 imp_iff_not_or] exact fun hn \u21a6 (even_iff_of_even hn).mp hk"
+    ]
+  },
+  {
+    "name": "even_iff_imp",
+    "stmt": "\u2200 {n : \u2115} {k : Fin n} : Even k \u2194 (Even n \u2192 Even k.val)",
+    "gold": [
+      "rw [imp_iff_not_or, Nat.not_even_iff_odd] exact even_iff"
+    ]
+  },
+  {
+    "name": "odd_iff",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] {k : Fin n} : Odd k \u2194 Odd n \u2228 Odd k.val",
+    "gold": [
+      "refine \u27e8fun hk \u21a6 ?_, or_imp.mpr \u27e8(odd_of_odd \u00b7 k), odd_of_val\u27e9\u27e9 rw [\u2190 Nat.not_even_iff_odd, \u2190 imp_iff_not_or] exact fun hn \u21a6 (odd_iff_of_even hn).mp hk"
+    ]
+  },
+  {
+    "name": "odd_iff_imp",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] {k : Fin n} : Odd k \u2194 (Even n \u2192 Odd k.val)",
+    "gold": [
+      "rw [imp_iff_not_or, Nat.not_even_iff_odd] exact odd_iff"
+    ]
+  },
+  {
+    "name": "even_iff_mod_of_even",
+    "stmt": "\u2200 {n : \u2115} (hn : Even n) {k : Fin n} : Even k \u2194 k.val % 2 = 0",
+    "gold": [
+      "rw [even_iff_of_even hn] exact Nat.even_iff"
+    ]
+  },
+  {
+    "name": "odd_iff_mod_of_even",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] (hn : Even n) {k : Fin n} : Odd k \u2194 k.val % 2 = 1",
+    "gold": [
+      "rw [odd_iff_of_even hn] exact Nat.odd_iff"
+    ]
+  },
+  {
+    "name": "not_odd_iff_even_of_even",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] (hn : Even n) {k : Fin n} : \u00acOdd k \u2194 Even k",
+    "gold": [
+      "rw [even_iff_of_even hn, odd_iff_of_even hn] exact Nat.not_odd_iff_even"
+    ]
+  },
+  {
+    "name": "not_even_iff_odd_of_even",
+    "stmt": "\u2200 {n : \u2115} [NeZero n] (hn : Even n) {k : Fin n} : \u00acEven k \u2194 Odd k",
+    "gold": [
+      "rw [even_iff_of_even hn, odd_iff_of_even hn] exact Nat.not_even_iff_odd"
+    ]
+  },
+  {
+    "name": "curry_uncurry",
+    "stmt": "\u2200 (f : Function.FromTypes p \u03c4) : curry (uncurry f) = f",
+    "gold": [
+      "induction n with | zero => rfl | succ n ih => exact funext (ih <| f \u00b7)"
+    ]
+  },
+  {
+    "name": "take_zero",
+    "stmt": "\u2200 (v : (i : Fin n) \u2192 \u03b1 i) : take 0 n.zero_le v = fun i \u21a6 elim0 i",
+    "gold": [
+      "ext i",
+      "exact elim0 i"
+    ]
+  },
+  {
+    "name": "take_eq_self",
+    "stmt": "\u2200 (v : (i : Fin n) \u2192 \u03b1 i) : take n (le_refl n) v = v",
+    "gold": [
+      "ext i simp [take]"
+    ]
+  },
+  {
+    "name": "tail_cons",
+    "stmt": "\u2200 : tail (cons x p) = p",
+    "gold": [
+      "simp (config := { unfoldPartialApp := true }) [tail, cons]"
+    ]
+  },
+  {
+    "name": "cons_succ",
+    "stmt": "\u2200 : cons x p i.succ = p i",
+    "gold": [
+      "simp [cons]"
+    ]
+  },
+  {
+    "name": "cons_zero",
+    "stmt": "\u2200 : cons x p 0 = x",
+    "gold": [
+      "simp [cons]"
+    ]
+  },
+  {
+    "name": "cons_update",
+    "stmt": "\u2200 : cons x (update p i y) = update (cons x p) i.succ y",
+    "gold": [
+      "ext j by_cases h : j = 0 \u00b7 rw [h] simp [Ne.symm (succ_ne_zero i)] \u00b7 let j' := pred j h have : j'.succ = j := succ_pred j h rw [\u2190 this, cons_succ] by_cases h' : j' = i \u00b7 rw [h'] simp \u00b7 have : j'.succ \u2260 i.succ := by rwa [Ne, succ_inj] rw [update_of_ne h', update_of_ne this, cons_succ]"
+    ]
+  },
+  {
+    "name": "update_cons_zero",
+    "stmt": "\u2200 : update (cons x p) 0 z = cons z p",
+    "gold": [
+      "ext j by_cases h : j = 0 \u00b7 rw [h] simp \u00b7 simp only [h, update_of_ne, Ne, not_false_iff] let j' := pred j h have : j'.succ = j := succ_pred j h rw [\u2190 this, cons_succ, cons_succ]"
+    ]
+  },
+  {
+    "name": "cons_self_tail",
+    "stmt": "\u2200 : cons (q 0) (tail q) = q",
+    "gold": [
+      "ext j by_cases h : j = 0 \u00b7 rw [h] simp \u00b7 let j' := pred j h have : j'.succ = j := succ_pred j h rw [\u2190 this] unfold tail rw [cons_succ]"
+    ]
+  },
+  {
+    "name": "tail_update_zero",
+    "stmt": "\u2200 : tail (update q 0 z) = tail q",
+    "gold": [
+      "ext j simp [tail, Fin.succ_ne_zero]"
+    ]
+  },
+  {
+    "name": "tail_update_succ",
+    "stmt": "\u2200 : tail (update q i.succ y) = update (tail q) i y",
+    "gold": [
+      "ext j by_cases h : j = i \u00b7 rw [h] simp [tail] \u00b7 simp [tail, (Fin.succ_injective n).ne h, h]"
+    ]
+  },
+  {
+    "name": "repeat_one",
+    "stmt": "\u2200 (a : Fin n \u2192 \u03b1) : Fin.repeat 1 a = a \u2218 cast (Nat.one_mul _)",
+    "gold": [
+      "generalize_proofs h apply funext rw [(Fin.rightInverse_cast h.symm).surjective.forall] intro i simp [modNat, Nat.mod_eq_of_lt i.is_lt]"
+    ]
+  },
+  {
+    "name": "init_snoc",
+    "stmt": "\u2200 : init (snoc p x) = p",
+    "gold": [
+      "ext i simp only [init, snoc, coe_castSucc, is_lt, cast_eq, dite_true] convert cast_eq rfl (p i)"
+    ]
+  },
+  {
+    "name": "snoc_castSucc",
+    "stmt": "\u2200 : snoc p x i.castSucc = p i",
+    "gold": [
+      "simp only [snoc, coe_castSucc, is_lt, cast_eq, dite_true] convert cast_eq rfl (p i)"
+    ]
+  },
+  {
+    "name": "snoc_last",
+    "stmt": "\u2200 : snoc p x (last n) = x",
+    "gold": [
+      "simp [snoc]"
+    ]
+  },
+  {
+    "name": "snoc_update",
+    "stmt": "\u2200 : snoc (update p i y) x = update (snoc p x) i.castSucc y",
+    "gold": [
+      "ext j by_cases h : j.val < n \u00b7 rw [snoc] simp only [h] simp only [dif_pos] by_cases h' : j = castSucc i \u00b7 have C1 : \u03b1 i.castSucc = \u03b1 j := by rw [h'] have E1 : update (snoc p x) i.castSucc y j = _root_.cast C1 y := by have : update (snoc p x) j (_root_.cast C1 y) j = _root_.cast C1 y := by simp convert this \u00b7 exact h'.symm \u00b7 exact heq_of_cast_eq (congr_arg \u03b1 (Eq.symm h')) rfl have C2 : \u03b1 i.castSucc = \u03b1 (castLT j h).castSucc := by rw [castSucc_castLT, h'] have E2 : update p i y (castLT j h) = _root_.cast C2 y := by have : update p (castLT j h) (_root_.cast C2 y) (castLT j h) = _root_.cast C2 y := by simp convert this \u00b7 simp [h, h'] \u00b7 exact heq_of_cast_eq C2 rfl rw [E1, E2] rfl \u00b7 have : \u00accastLT j h = i := by intro E apply h' rw [\u2190 E, castSucc_castLT] simp [h', this, snoc, h] \u00b7 rw [eq_last_of_not_lt h] simp [Fin.ne_of_gt i.castSucc_lt_last]"
+    ]
+  },
+  {
+    "name": "update_snoc_last",
+    "stmt": "\u2200 : update (snoc p x) (last n) z = snoc p z",
+    "gold": [
+      "ext j by_cases h : j.val < n \u00b7 have : j \u2260 last n := Fin.ne_of_lt h simp [h, update_of_ne, this, snoc] \u00b7 rw [eq_last_of_not_lt h] simp"
+    ]
+  },
+  {
+    "name": "snoc_init_self",
+    "stmt": "\u2200 : snoc (init q) (q (last n)) = q",
+    "gold": [
+      "ext j by_cases h : j.val < n \u00b7 simp only [init, snoc, h, cast_eq, dite_true, castSucc_castLT] \u00b7 rw [eq_last_of_not_lt h] simp"
+    ]
+  },
+  {
+    "name": "init_update_last",
+    "stmt": "\u2200 : init (update q (last n) z) = init q",
+    "gold": [
+      "ext j simp [init, Fin.ne_of_lt, castSucc_lt_last]"
+    ]
+  },
+  {
+    "name": "init_update_castSucc",
+    "stmt": "\u2200 : init (update q i.castSucc y) = update (init q) i y",
+    "gold": [
+      "ext j by_cases h : j = i \u00b7 rw [h] simp [init] \u00b7 simp [init, h, castSucc_inj]"
+    ]
+  },
+  {
+    "name": "graph.card",
+    "stmt": "\u2200 (f : Fin n \u2192 \u03b1) : (graph f).card = n",
+    "gold": [
+      "rw [graph, Finset.card_image_of_injective] \u00b7 exact Finset.card_fin _ \u00b7 intro _ _"
+    ]
+  },
+  {
+    "name": "monotone_proj",
+    "stmt": "\u2200 (f : Fin n \u2192 \u03b1) : Monotone (graph.proj : graph f \u2192 \u03b1)",
+    "gold": [
+      "rintro \u27e8\u27e8x, i\u27e9, hx\u27e9 \u27e8\u27e8y, j\u27e9, hy\u27e9 (_ | h) \u00b7 exact le_of_lt \u2039_\u203a \u00b7 simp [graph.proj]"
+    ]
+  },
+  {
+    "name": "monotone_sort",
+    "stmt": "\u2200 (f : Fin n \u2192 \u03b1) : Monotone (f \u2218 sort f)",
+    "gold": [
+      "rw [self_comp_sort] exact (monotone_proj f).comp (graphEquiv\u2082 f).monotone"
+    ]
+  },
+  {
+    "name": "sort_eq_refl_iff_monotone",
+    "stmt": "\u2200 : sort f = Equiv.refl _ \u2194 Monotone f",
+    "gold": [
+      "rw [eq_comm, eq_sort_iff, Equiv.coe_refl, Function.comp_id] simp only [id, and_iff_left_iff_imp] exact fun _ _ _ hij _ => hij"
+    ]
+  },
+  {
+    "name": "comp_perm_comp_sort_eq_comp_sort",
+    "stmt": "\u2200 : (f \u2218 \u03c3) \u2218 sort (f \u2218 \u03c3) = f \u2218 sort f",
+    "gold": [
+      "rw [Function.comp_assoc, \u2190 Equiv.Perm.coe_mul] exact unique_monotone (monotone_sort (f \u2218 \u03c3)) (monotone_sort f)"
+    ]
+  },
+  {
+    "name": "nodup_antidiagonalTuple",
+    "stmt": "\u2200 (k n : \u2115) : List.Nodup (antidiagonalTuple k n)",
+    "gold": [
+      "induction' k with k ih generalizing n \u00b7 cases n \u00b7 simp \u00b7 simp [eq_comm] simp_rw [antidiagonalTuple, List.nodup_flatMap] constructor \u00b7 intro i _ exact (ih i.snd).map (Fin.cons_right_injective (\u03b1 := fun _ => \u2115) i.fst) induction' n with n n_ih \u00b7 exact List.pairwise_singleton _ _ \u00b7 rw [List.Nat.antidiagonal_succ] refine List.Pairwise.cons (fun a ha x hx\u2081 hx\u2082 => ?_) (n_ih.map _ fun a b h x hx\u2081 hx\u2082 => ?_) \u00b7 rw [List.mem_map] at hx\u2081 hx\u2082 ha obtain \u27e8\u27e8a, -, rfl\u27e9, \u27e8x\u2081, -, rfl\u27e9, \u27e8x\u2082, -, h\u27e9\u27e9 := ha, hx\u2081, hx\u2082 rw [Fin.cons_eq_cons] at h injection h.1 \u00b7 rw [List.mem_map] at hx\u2081 hx\u2082 obtain \u27e8\u27e8x\u2081, hx\u2081, rfl\u27e9, \u27e8x\u2082, hx\u2082, h\u2081\u2082\u27e9\u27e9 := hx\u2081, hx\u2082 dsimp at h\u2081\u2082 rw [Fin.cons_eq_cons, Nat.succ_inj'] at h\u2081\u2082 obtain \u27e8h\u2081\u2082, rfl\u27e9 := h\u2081\u2082 rw [Function.onFun, h\u2081\u2082] at h exact h (List.mem_map_of_mem _ hx\u2081) (List.mem_map_of_mem _ hx\u2082)"
+    ]
+  },
+  {
+    "name": "antidiagonalTuple_one",
+    "stmt": "\u2200 (n : \u2115) : antidiagonalTuple 1 n = [![n]]",
+    "gold": [
+      "simp_rw [antidiagonalTuple, antidiagonal, List.range_succ, List.map_append, List.map_singleton, Nat.sub_self, List.flatMap_append, List.flatMap_singleton, List.flatMap_map] conv_rhs => rw [\u2190 List.nil_append [![n]]] congr 1 simp_rw [List.flatMap_eq_nil_iff, List.mem_range, List.map_eq_nil_iff] intro x hx obtain \u27e8m, rfl\u27e9 := Nat.exists_eq_add_of_lt hx rw [add_assoc, add_tsub_cancel_left, antidiagonalTuple_zero_succ]"
+    ]
+  }
+]

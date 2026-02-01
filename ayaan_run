@@ -8,17 +8,24 @@ repo = LeanGitRepo(
 
 tr = trace(repo)
 
-print("Scanning file paths...")
-# Just print the first 10 paths to see the structure
-for i, tf in enumerate(tr.traced_files[:10]):
-    print(f"Path {i}: {tf.path}")
-
 ALLOWED_PREFIXES = (
     "Mathlib/Data/Nat",
     "Mathlib/Data/List",
     "Mathlib/Data/Bool",
     "Mathlib/Logic",
 )
+
+print(f"Repo: {tr.repo}")
+print(f"Total traced files: {len(tr.traced_files)}")
+if tr.traced_files:
+    tf = tr.traced_files[0]
+    print(f"Sample Traced File Path: {tf.path}")
+    print(f"Sample Traced File Absolute Path: {tf.abs_path}")
+
+non_lake = [tf for tf in tr.traced_files if not str(tf.path).startswith(".lake")]
+print(f"Non-lake count: {len(non_lake)}")
+for tf in non_lake[:10]:
+    print(f"  {tf.path}")
 
 theorems = []
 

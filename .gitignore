@@ -1,28 +1,22 @@
-# Python
+# Data files
+*.json
+*.jsonl
+*.csv
+
+# Model weights and checkpoints
+*.pth
+*.pkl
+*.model
+checkpoints/
+
+# Python environment and cache
 __pycache__/
 *.pyc
-*.pyo
-*.pyd
-*.egg-info/
-.venv/
-venv/
 v2env/
+.env
 
-# Datasets / generated files
-*.jsonl
-*_generated.json
-*_temp/
-verification_temp/
-verification_no_mathlib/
-
-# Lean
-.lake/
-lake-packages/
-build/
-.lean/
-
-# macOS
-.DS_Store
-
-# Logs
-*.log
+# Large datasets
+mathlib_massive_all.json
+minif2f_formatted.json
+traced_algebra_clean.json
+algebra_trace_results.json

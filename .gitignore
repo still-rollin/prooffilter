@@ -20,3 +20,6 @@ mathlib_massive_all.json
 minif2f_formatted.json
 traced_algebra_clean.json
 algebra_trace_results.json
+
+# Virtual Environment
+venv/

@@ -22,50 +22,67 @@ def get_local_context(state_str):
                     context.add(clean_n)
     return context
 
+def get_goal_target(state_str):
+    """
+    Finds the line after the turnstile.
+    Supports various notations: \u22a2, |-, |--
+    """
+    for ts in ['\u22a2', '|--', '|-']:
+        if ts in state_str:
+            return state_str.split(ts)[1].strip()
+    return state_str # Fallback to whole string if no turnstile found
+
 def symbolic_filter(state, tactic):
     """
     Returns (Keep: bool, Reason: str)
     """
+    tokens = tactic.replace('[', ' ').replace(']', ' ').replace(',', ' ').replace(';', ' ').split()
+    if not tokens: return True, "Empty"
     
-    # 1. WHITELIST (Flexible Tactics)
+    first_word = tokens[0]
+    target = get_goal_target(state)
+    
+    # 1. GRAMMAR CHECK (Hard Failures)
+    if first_word in ["rw", "rewrite", "exact", "apply"] and len(tokens) == 1:
+        return False, f"Missing Args ({first_word})"
+    
+    # Note: simp and aesop are fine with 0 args
+    
+    # 2. TARGET MISMATCH (Logical Failures)
+    if first_word in ["intro", "intros", "rintro"]:
+        #intro only works for forall/implies
+        is_pi = any(x in target.lower() for x in ["\u2200", "\u2192", "->", "\u03a0", "forall", "∀"])
+        if not is_pi:
+            return False, "Target Mismatch (Intro on non-Pi)"
+
+    if first_word == "constructor":
+        # constructor works for And, Exists, Iff, or Inductives with 1 constructor.
+        # Simple check: If target is Equality, constructor usually works (for rfl).
+        # If Target is Or, it's risky (should use left/right).
+        if "\u2228" in target: # Or
+            return False, "Target Mismatch (Constructor on Or - use left/right)"
+
+    # 3. CONTEXT CHECK (Hallucinations)
     safe_keywords = ["intro", "intros", "exact", "refine", "apply", "have", "let", "cases", "rcases", "induction", "constructor", "split", "by", "calc", "\u00b7", "wlog", "suffices", "obtain"]
     
-    msg = "Pass"
-    first_word = tactic.split()[0] if tactic.split() else ""
-    if first_word in safe_keywords:
-        return True, "Safe Keyword"
-    
-    # 2. DETERMINISTIC CHECK (Missing Context)
     needs_context = ["rw", "rewrite", "simp", "simp_all", "clear", "revert", "specialize"]
     
-    is_context_sensitive = False
-    for kw in needs_context:
-        if kw in tactic.split(): 
-            is_context_sensitive = True
-            break
+    is_context_sensitive = first_word in needs_context
             
     if not is_context_sensitive:
-        return True, "Unknown/Safe"
+        return True, "Safe/Logic Check Pass"
         
-    # Extract identifiers
-    tokens = tactic.replace('[', ' ').replace(']', ' ').replace(',', ' ').replace(';', ' ').split()
     context = get_local_context(state)
     
-    for t in tokens:
-        # Check potential local var reference
-        # Heuristic: Starts with 'h', contains numbers, short (< 5 chars), no dots.
-        # OR: explicit variable names like 'h', 'hp', 'hq', 'hr', 'x', 'y', 'n'
-        
-        # Be careful: 'x', 'y' might be bound variables not in context but valid in tactic scope?
-        # Actually in Lean, tactics usually refer to context vars.
-        
-        is_hyp_pattern = (t.startswith('h') and any(c.isdigit() for c in t)) or (t in ['h', 'hp', 'hq', 'hr'])
+    for t in tokens[1:]:
+        # Hallucination Check
+        is_hyp_pattern = (t.startswith('h') and any(c.isdigit() for c in t)) or (t in ['h', 'hp', 'hq', 'hr', 'hx', 'hy'])
         
         if is_hyp_pattern:
              if t not in context:
                  return False, f"Missing Hyp ({t})"
                  
-        if first_word == "clear" and t != "clear":
+        if first_word == "clear":
             if t not in context:
                  return False, f"Clear Missing ({t})"
 
@@ -99,6 +116,10 @@ def run_symbolic_analysis():
                  
             if "h_gone" not in state:
                  data.append({"state": state, "tactic": "clear h_gone", "label": 0, "type": "Hallucination_Clear"})
+            
+            # Target Mismatch Test
+            if "\u2200" not in state and "\u2192" not in state:
+                data.append({"state": state, "tactic": "intro h", "label": 0, "type": "Mismatch_Intro"})
             
             if len(data) > 10000: break
         if len(data) > 10000: break

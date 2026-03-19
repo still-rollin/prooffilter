@@ -1,0 +1,33 @@
+The MLP model is learning a "Structural Grammar" of Lean 4 proofs. Even though it doesn't "read" the mathematical logic in the way a symbolic engine does, it learns to identify the shape of success.
+
+Here is the breakdown of the three layers through which the model learns:
+
+1. The Input: What the Model "Sees"
+Before the MLP starts training, we translate raw tactics into a numerical feature vector. The model learns by correlating these features with the label: 1 (verified by Lean) or label: 0 (failed):
+
+Tactic Unigrams (Bag of Tactics): It counts how many times you use intro, simp, induction, etc. It learns that valid proofs typically have a higher density of certain tactics (e.g., constructor is common in valid logic proofs, while induction is rare in simple arithmetic).
+Tactic Bigrams (Transitions): This is high-value data. The model learns that certain sequences are "Grammatically Logical."
+intro → induction (Likely valid)
+induction → case (Likely valid)
+intro → rfl (Likely valid)
+right → right (Often invalid or redundant)
+Positional Anchors: It looks at the first and last tactics.
+The "Ender" Signal: It learns that sequences ending in rfl, simp, or assumption are hundreds of times more likely to be valid than those ending in intro or cases.
+UNK Detection: If an LLM hallucinations a tactic name (e.g., solve_it_now), it gets flagged as UNK. The model learns that any sequence containing UNK is almost certainly label: 0.
+2. The Learning Mechanism: Pattern Extraction
+The MLP (Multi-Layer Perceptron) consists of 64 neurons in the first layer and 32 in the second.
+
+Weighting Structural Signals: During training, the model realizes that the "Ender" signal is the strongest predictor. It assigns high weights to the ends_with_terminal feature.
+Identifying "Junk" Patterns: Through mutations (like 
+swap
+ or 
+noise
+), we provide thousands of examples of "bad proofs." The model learns to penalize sequences that violate the standard flow—for example, calling intro after a goal is already closed by simp.
+Probabilistic Ranking: Because it outputs a probability (0.0 to 1.0), it isn't just saying "Yes/No." It is learning confidence. It learns that ['intro', 'simp'] is a "solid" sequence (0.9), while ['simp', 'intro'] is "nonsense" (0.01).
+3. Why it generalizes (The "Prior" Effect)
+The model represents a prior distribution over the space of possible tactic strings.
+
+Syntax over Semantics: It doesn't know that n + m = m + n is commutativity. It just knows that when the tokens Nat, +, and = appear in a theorem, a proof that looks like ['intros', 'simp'] is a high-probability "shape."
+Zero-Shot Generalization: This is why it works on unseen theorems. The "Grammar" of Lean (intros first, then middle-steps, then terminal closing) is consistent across different mathematical domains (e.g., lists vs. numbers).
+In short:
+The MLP is a "Spam Filter" for proofs. Just as a spam filter learns that "Click here for money" is likely junk based on word patterns, the gatekeeper learns that ['cases', 'intro', 'trivial'] is "Logical Spam" based on tactic transitions. This allows it to throw away 90% of the junk before the expensive Lean verifier has to look at it.

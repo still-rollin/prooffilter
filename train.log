@@ -1,0 +1,51 @@
+/opt/anaconda3/lib/python3.12/site-packages/torch/nn/modules/transformer.py:373: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:13.)
+  and not torch._nested_tensor_from_mask_left_aligned(src, src_key_padding_mask.logical_not())):
+Using device: mps
+Loading 65,000+ theorem Mathlib Dataset (292 MB). This might take a few seconds...
+Total Unique Valid Samples Extracted (From 65k Theorems): 303227
+Excluded Test Set (Used for Symbolic Eval): 1008
+Total Remaining Samples available for Training: 303227
+
+WARNING: Capping training samples to 10000 to ensure process runs efficiently on local hardware!
+Total Labeled Dataset Size (Valid + Hard Negatives): 4000
+Building vocabulary...
+Vocab size: 17440
+Encoding data into tensors...
+
+Starting 5-Fold Cross Validation...
+
+--- FOLD 1/5 ---
+  Epoch 1/3 | Loss: 0.6979 | Val Accuracy: 47.75%
+  Epoch 2/3 | Loss: 0.6947 | Val Accuracy: 52.25%
+  Epoch 3/3 | Loss: 0.6536 | Val Accuracy: 59.75%
+Fold 1 Final Accuracy is 59.75%
+
+--- FOLD 2/5 ---
+  Epoch 1/3 | Loss: 0.6975 | Val Accuracy: 57.63%
+  Epoch 2/3 | Loss: 0.6668 | Val Accuracy: 50.38%
+  Epoch 3/3 | Loss: 0.6921 | Val Accuracy: 51.38%
+Fold 2 Final Accuracy is 51.38%
+
+--- FOLD 3/5 ---
+  Epoch 1/3 | Loss: 0.6961 | Val Accuracy: 48.38%
+  Epoch 2/3 | Loss: 0.6643 | Val Accuracy: 61.38%
+  Epoch 3/3 | Loss: 0.6518 | Val Accuracy: 63.62%
+Fold 3 Final Accuracy is 63.62%
+
+--- FOLD 4/5 ---
+  Epoch 1/3 | Loss: 0.6933 | Val Accuracy: 61.12%
+  Epoch 2/3 | Loss: 0.6323 | Val Accuracy: 61.00%
+  Epoch 3/3 | Loss: 0.6410 | Val Accuracy: 63.00%
+Fold 4 Final Accuracy is 63.00%
+
+--- FOLD 5/5 ---
+  Epoch 1/3 | Loss: 0.6765 | Val Accuracy: 56.38%
+  Epoch 2/3 | Loss: 0.6379 | Val Accuracy: 55.00%
+  Epoch 3/3 | Loss: 0.6478 | Val Accuracy: 55.75%
+Fold 5 Final Accuracy is 55.75%
+
+=============================================
+K-FOLD CROSS VALIDATION COMPLETED
+Average Dual-Encoder Accuracy: 58.70%
+=============================================
+Saved last fold's weights as 'lightweight_dual_encoder_kfold.pth'

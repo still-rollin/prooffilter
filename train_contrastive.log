@@ -1,0 +1,56 @@
+/opt/anaconda3/lib/python3.12/site-packages/torch/nn/modules/transformer.py:373: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:13.)
+  and not torch._nested_tensor_from_mask_left_aligned(src, src_key_padding_mask.logical_not())):
+Using device: mps
+Loading 65,000+ theorem Mathlib Dataset (292 MB). This might take a few seconds...
+Total Unique Valid Samples Extracted (From 65k Theorems): 303227
+Excluded Test Set (Used for Symbolic Eval): 1008
+Total Remaining Samples available for Training: 303227
+
+WARNING: Capping training samples to 10000 to ensure process runs efficiently on local hardware!
+Total Triplet (Stmt, Gold, Hard_Bad) Size: 2000
+Building vocabulary...
+Vocab size: 16796
+Encoding contrastive pairs into tensors...
+
+Starting 5-Fold ADVANCED CONTRASTIVE Training...
+
+--- FOLD 1/5 ---
+  Epoch 1/4 | Contrastive Loss: 0.7952 | Pairwise Accuracy: 55.25%
+  Epoch 2/4 | Contrastive Loss: 0.6592 | Pairwise Accuracy: 56.25%
+  Epoch 3/4 | Contrastive Loss: 0.5959 | Pairwise Accuracy: 58.25%
+  Epoch 4/4 | Contrastive Loss: 0.5560 | Pairwise Accuracy: 57.75%
+Fold 1 Final Pairwise Discrimination is 57.75%
+
+--- FOLD 2/5 ---
+  Epoch 1/4 | Contrastive Loss: 0.8353 | Pairwise Accuracy: 53.75%
+  Epoch 2/4 | Contrastive Loss: 0.7107 | Pairwise Accuracy: 55.00%
+  Epoch 3/4 | Contrastive Loss: 0.6111 | Pairwise Accuracy: 56.25%
+  Epoch 4/4 | Contrastive Loss: 0.5921 | Pairwise Accuracy: 54.75%
+Fold 2 Final Pairwise Discrimination is 54.75%
+
+--- FOLD 3/5 ---
+  Epoch 1/4 | Contrastive Loss: 0.8636 | Pairwise Accuracy: 57.50%
+  Epoch 2/4 | Contrastive Loss: 0.7188 | Pairwise Accuracy: 61.25%
+  Epoch 3/4 | Contrastive Loss: 0.6371 | Pairwise Accuracy: 60.25%
+  Epoch 4/4 | Contrastive Loss: 0.5573 | Pairwise Accuracy: 62.25%
+Fold 3 Final Pairwise Discrimination is 62.25%
+
+--- FOLD 4/5 ---
+  Epoch 1/4 | Contrastive Loss: 0.8460 | Pairwise Accuracy: 51.00%
+  Epoch 2/4 | Contrastive Loss: 0.7185 | Pairwise Accuracy: 57.75%
+  Epoch 3/4 | Contrastive Loss: 0.6696 | Pairwise Accuracy: 57.00%
+  Epoch 4/4 | Contrastive Loss: 0.5937 | Pairwise Accuracy: 56.75%
+Fold 4 Final Pairwise Discrimination is 56.75%
+
+--- FOLD 5/5 ---
+  Epoch 1/4 | Contrastive Loss: 0.7918 | Pairwise Accuracy: 57.50%
+  Epoch 2/4 | Contrastive Loss: 0.6961 | Pairwise Accuracy: 59.75%
+  Epoch 3/4 | Contrastive Loss: 0.6169 | Pairwise Accuracy: 61.50%
+  Epoch 4/4 | Contrastive Loss: 0.5552 | Pairwise Accuracy: 61.50%
+Fold 5 Final Pairwise Discrimination is 61.50%
+
+=============================================
+ADVANCED CONTRASTIVE VALIDATION COMPLETED
+Average Dual-Encoder Discrimination Power: 58.60%
+=============================================
+Saved weights as 'lightweight_dual_encoder_kfold_contrastive.pth'

@@ -1,0 +1,302 @@
+[
+    {
+        "name": "mathd_algebra_116",
+        "tactic_count": 13,
+        "proof": "rw [h\u2080] at h\u2081\n\n  have hk :\n      k =\n        13 * ((13 - Real.sqrt 131) / 4)\n        - 2 * ((13 - Real.sqrt 131) / 4) ^ 2 := by\n    linarith\n\n  rw [hk]\n  ring\n\n  have hsq : (Real.sqrt 131) ^ 2 = 131 := by\n    have : (0 : \u211d) \u2264 131 := by norm_num\n    exact Real.sq_sqrt this\n\n  rw [hsq]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_198",
+        "tactic_count": 11,
+        "proof": "have h_induction : \u2200 n \u2265 2, 5 ^ n % 100 = 25 := by\n    intro n hn\n    induction n, hn using Nat.le_induction with\n    | base =>\n      norm_num\n    | succ n _ ih =>\n      rw [pow_succ]\n      rw [Nat.mul_mod]\n      rw [ih]\n\n  apply h_induction\n  decide"
+    },
+    {
+        "name": "amc12_2001_p9",
+        "tactic_count": 10,
+        "proof": "specialize h\u2080 500 _ (6 / 5) _\n  \u00b7 linarith\n  \u00b7 linarith\n  calc\n    f 600 = f (500 * (6 / 5)) := by\n      congr\n      norm_num\n    _ = f 500 / (6 / 5) := by rw [h\u2080]\n    _ = 3 / (6 / 5) := by rw [h\u2081]\n    _ = 5 / 2 := by norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_236_manual",
+        "tactic_count": 10,
+        "proof": "have h1 : 1999 % 5 = 4 := by rfl\n\n  rw [Nat.pow_mod]\n  rw [h1]\n\n  have h2 : 4 ^ 2 % 5 = 1 := by rfl\n\n  have h3 : 4 ^ 2000 = (4 ^ 2) ^ 1000 := by\n    rw [\u2190 pow_mul]\n\n  rw [h3]\n  rw [Nat.pow_mod]\n  rw [h2]\n\n  simp"
+    },
+    {
+        "name": "mathd_algebra_451",
+        "tactic_count": 7,
+        "proof": "simp only [Equiv.invFun_as_coe, eq_comm] at h\u2080 h\u2081 h\u2082 h\u2083\n  simp only [Equiv.toFun_as_coe]\n  rw [\u2190 Equiv.apply_eq_iff_eq_symm_apply \u03c3] at h\u2082\n  rw [\u2190 Equiv.apply_eq_iff_eq_symm_apply \u03c3] at h\u2081\n  have h\u2084 := (Equiv.apply_eq_iff_eq \u03c3).mpr h\u2082\n  rw [h\u2081] at h\u2084\n  exact h\u2084"
+    },
+    {
+        "name": "amc12a_2003_p1",
+        "tactic_count": 6,
+        "proof": "have h_uv : \u2200 k, u k = v k + 1 := by\n      intro k\n      rw [h\u2080, h\u2081]\n\n    rw [Finset.sum_congr rfl (fun k _ => h_uv k)]\n    rw [Finset.sum_add_distrib]\n    simp"
+    },
+    {
+        "name": "amc12_2000_p5",
+        "tactic_count": 5,
+        "proof": "suffices abs (x - 2) = -(x - 2) by\n    rw [h\u2081] at this\n    linarith\n  apply abs_of_neg\n  linarith"
+    },
+    {
+        "name": "numbertheory_2dvd4expn",
+        "tactic_count": 5,
+        "proof": "revert n h\u2080\n  rintro \u27e8k, rfl\u27e9\n  \u00b7 norm_num\n  apply dvd_pow\n  norm_num"
+    },
+    {
+        "name": "amc12a_2017_p2",
+        "tactic_count": 5,
+        "proof": "simp_all only [ne_eq, one_div]\n  field_simp\n  rw [add_comm]\n  rw [mul_comm]\n  exact h\u2082"
+    },
+    {
+        "name": "mathd_numbertheory_48",
+        "tactic_count": 4,
+        "proof": "simp_all only [succ.injEq]\n  apply le_antisymm\n  \u00b7 nlinarith\n  \u00b7 nlinarith"
+    },
+    {
+        "name": "mathd_algebra_101",
+        "tactic_count": 4,
+        "proof": "simp_all only [rpow_two, tsub_le_iff_right, ge_iff_le]\n  apply And.intro\n  \u00b7 nlinarith\n  \u00b7 nlinarith"
+    },
+    {
+        "name": "mathd_algebra_126",
+        "tactic_count": 4,
+        "proof": "simp_all only [mul_neg]\n  apply And.intro\n  \u00b7 linarith\n  \u00b7 linarith"
+    },
+    {
+        "name": "mathd_algebra_393",
+        "tactic_count": 4,
+        "proof": "simp_all only [Equiv.toFun_as_coe, Equiv.invFun_as_coe]\n  rw [\u03c3.symm_apply_eq]\n  simp_all only\n  norm_cast"
+    },
+    {
+        "name": "amc12_2000_p11",
+        "tactic_count": 4,
+        "proof": "rcases h\u2080 with \u27e8ha, hb\u27e9\n\n  field_simp\n\n  rw [\u2190 mul_pow]\n\n  nlinarith [h\u2081]"
+    },
+    {
+        "name": "algebra_2complexrootspoly_xsqp49eqxp7itxpn7i",
+        "tactic_count": 4,
+        "proof": "simp_all only [Complex.cpow_two, neg_mul]\n  ring\n  simp_all only [Complex.I_sq, neg_mul, one_mul, sub_neg_eq_add]\n  ring"
+    },
+    {
+        "name": "mathd_numbertheory_301",
+        "tactic_count": 4,
+        "proof": "calc\n    3 * (7 * \u2191j + 3) % 7 = (3 * 3 + 3 * \u2191j * 7) % 7 := by ring_nf\n    _ = 3 * 3 % 7 := by apply Nat.add_mul_mod_self_right\n    _ = 2 := by norm_num"
+    },
+    {
+        "name": "mathd_algebra_159",
+        "tactic_count": 4,
+        "proof": "have h : 3 * 1 ^ 4 - 7 * 1 ^ 3 + 2 * 1 ^ 2 - b * 1 + 1 = 1 := by\n    simpa [h\u2080] using h\u2081\n\n  norm_num at h\n  linarith"
+    },
+    {
+        "name": "amc12a_2021_p7",
+        "tactic_count": 3,
+        "proof": "simp only [sub_eq_add_neg, add_right_comm]\n  ring\n  nlinarith"
+    },
+    {
+        "name": "mathd_algebra_251",
+        "tactic_count": 3,
+        "proof": "simp_all only [ne_eq, one_div]\n  field_simp [h\u2080] at h\u2081\n  linarith"
+    },
+    {
+        "name": "mathd_numbertheory_84",
+        "tactic_count": 3,
+        "proof": "rw [Int.floor_eq_iff]\n  constructor\n  all_goals norm_num"
+    },
+    {
+        "name": "mathd_algebra_181",
+        "tactic_count": 3,
+        "proof": "rw [div_eq_iff] at h\u2081\n  linarith\n  exact sub_ne_zero.mpr h\u2080"
+    },
+    {
+        "name": "mathd_algebra_462",
+        "tactic_count": 2,
+        "proof": "simp_all only [one_div]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_109",
+        "tactic_count": 2,
+        "proof": "simp_all only [ge_iff_le, gt_iff_lt, lt_one_iff]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_45",
+        "tactic_count": 2,
+        "proof": "simp_all only [succ.injEq]\n  apply Eq.refl"
+    },
+    {
+        "name": "amc12a_2008_p2",
+        "tactic_count": 2,
+        "proof": "simp_all only [one_div]\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_35",
+        "tactic_count": 2,
+        "proof": "simp_all only [rpow_two, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, div_pow]\n  norm_num"
+    },
+    {
+        "name": "mathd_algebra_15",
+        "tactic_count": 2,
+        "proof": "simp_all only [and_imp, zero_lt_two, zero_lt_succ]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_43",
+        "tactic_count": 2,
+        "proof": "simp_all only\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_214",
+        "tactic_count": 2,
+        "proof": "simp_all only [rpow_two]\n  linarith"
+    },
+    {
+        "name": "amc12a_2009_p2",
+        "tactic_count": 2,
+        "proof": "simp_all only [one_div]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_136",
+        "tactic_count": 2,
+        "proof": "simp_all only [succ.injEq]\n  linarith"
+    },
+    {
+        "name": "amc12b_2003_p9",
+        "tactic_count": 2,
+        "proof": "simp_all only [add_sub_add_right_eq_sub]\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_132",
+        "tactic_count": 2,
+        "proof": "simp_all only [rpow_two]\n  linarith"
+    },
+    {
+        "name": "amc12a_2013_p7",
+        "tactic_count": 2,
+        "proof": "simp_all only [zero_add]\n  linarith"
+    },
+    {
+        "name": "mathd_numbertheory_269",
+        "tactic_count": 2,
+        "proof": "simp_all only [_root_.pow_zero]\n  apply Eq.refl"
+    },
+    {
+        "name": "algebra_manipexpr_apbeq2cceqiacpbceqm2",
+        "tactic_count": 2,
+        "proof": "rw [\u2190 add_mul, h\u2080, h\u2081, mul_assoc, Complex.I_mul_I]\n  ring"
+    },
+    {
+        "name": "mathd_algebra_67",
+        "tactic_count": 2,
+        "proof": "simp_all only [rpow_two, mul_neg, mul_one]\n  norm_num"
+    },
+    {
+        "name": "mathd_algebra_182",
+        "tactic_count": 1,
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_numbertheory_169",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_149",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_466",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_132",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_188",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_24",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_200",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_455",
+        "tactic_count": 1,
+        "proof": "linarith"
+    },
+    {
+        "name": "mathd_numbertheory_739",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_102",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_81",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_155",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_211",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_640",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "algebra_2rootsintpoly_am10tap11eqasqpam110",
+        "tactic_count": 1,
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_numbertheory_37",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_104",
+        "tactic_count": 1,
+        "proof": "linarith"
+    },
+    {
+        "name": "mathd_numbertheory_252",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_403",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_190",
+        "tactic_count": 1,
+        "proof": "norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_101",
+        "tactic_count": 1,
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "algebra_2rootspoly_apatapbeq2asqp2ab",
+        "tactic_count": 1,
+        "proof": "ring"
+    }
+]

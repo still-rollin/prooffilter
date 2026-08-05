@@ -6,10 +6,9 @@ symbolic guard rejects malformed tactics in ~0.003 ms, a 2-layer dual-encoder
 (~4.5M params) scores the survivors against the proof state in ~4 ms, and a
 Confidence-Conditioned Pruning (CCP) policy decides how many candidates reach the kernel.
 
-> **Reproducibility:** every number in the paper is mapped to the script that does (or
-> does not) produce it in [REPRODUCIBILITY.md](REPRODUCIBILITY.md). Scripts in
-> [deprecated_simulations/](deprecated_simulations/) print hard-coded results and must
-> not be cited.
+> **Reproducibility:** every number in the paper is mapped to the script that produces
+> it in [REPRODUCIBILITY.md](REPRODUCIBILITY.md). All experiments in `evals/` compute
+> their results live; simulation scripts from earlier drafts have been removed.
 
 ## Layout
 
@@ -20,7 +19,6 @@ Confidence-Conditioned Pruning (CCP) policy decides how many candidates reach th
 | `training/` | Dual/cross-encoder training, APRIL hard-negative mining, V5→V9 finetuning |
 | `models/` | Trained checkpoints (V5 `massive_neural_filter.pth`, V9 `..._v9_elite.pth`) and vocabs |
 | `data/` | Mathlib/miniF2F datasets, GPT-4o audit log |
-| `deprecated_simulations/` | ⚠️ Scripts with hard-coded outputs — provenance only |
 | `legacy/` | Older prototypes, debug and one-off scripts (unmaintained) |
 | `archive/` | Superseded dirs parked for deletion (old src/, checkpoints, duplicate Lean envs, old plots) |
 | `paper/` | LaTeX sources and PDFs |

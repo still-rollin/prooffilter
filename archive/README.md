@@ -14,5 +14,5 @@ inspectable. Safe to delete wholesale once the paper is finalized.
 | `raid/` | Early proof search / mutation prototypes | `evals/prover_loop_*` |
 | `utils/` | LeanDojo debugging helpers | — |
 
-See also: `deprecated_simulations/` (scripts with hard-coded results — do not cite)
-and `legacy/` (old prototypes that still run but are unmaintained).
+See also: `legacy/` (old prototypes that still run but are unmaintained). The former
+`deprecated_simulations/` folder was removed on 2026-08-05; it remains in git history.

@@ -22,6 +22,7 @@ Confidence-Conditioned Pruning (CCP) policy decides how many candidates reach th
 | `data/` | Mathlib/miniF2F datasets, GPT-4o audit log |
 | `deprecated_simulations/` | ⚠️ Scripts with hard-coded outputs — provenance only |
 | `legacy/` | Older prototypes, debug and one-off scripts (unmaintained) |
+| `archive/` | Superseded dirs parked for deletion (old src/, checkpoints, duplicate Lean envs, old plots) |
 | `paper/` | LaTeX sources and PDFs |
 | `plots/` | Figures + `plots/scripts/` generators |
 | `docs/` | Reports, including the earlier `HONEST_EVAL_REPORT.md` |
@@ -46,6 +47,25 @@ python -m evals.audit_v9_elite              # V5 vs V9 confidence-gap audit
 Live GPT-4o + Lean audits (`evals/run_perfect_lean_audit.py` etc.) additionally need
 `OPENAI_API_KEY` in the environment and a Lean project with Mathlib on the path
 (`lake env lean` must work from the working directory).
+
+## Measured results (2026-08, seeded)
+
+Ground-truth path survival on the 67 proof-annotated miniF2F theorems
+(D=4, W=4, 1:30 SNR, 5 seeds — `evals/prover_loop_seeded.py`):
+
+| Config | Step-1 recovery | Depth-4 survival | Kernel calls/thm |
+|--------|----------------:|-----------------:|-----------------:|
+| Baseline (first-k) | 11.9 ± 5.6% | 5.4 ± 2.5% | 4.3 |
+| Neural greedy V9 (k=1) | 28.4% | 25.4% | 1.0 |
+| **ProofFilter V9+CCP** | **58.2%** | **38.8%** | 5.7 |
+
+Also measured: 74–79% search-volume pruning with a 3.35× effective speedup
+(`evals/exp3_efficiency_real.py`, `exp5`); dual-encoder 89.3% recall / 10.8%
+hallucination block vs cross-encoder 60.3% / 41.8% at τ=0.21
+(`evals/eval_cross_massive_final.py`); filtering latency ~4 ms/candidate.
+At 1:50 noise, vanilla search collapses by depth 2 while V9+CCP retains 23.5%
+of paths at depth 4, invariant to beam width (`evals/prover_loop_depth_width.py`).
+Figures: `plots/*_measured.*`. Full claim-by-claim audit: [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
 ## Requirements
 

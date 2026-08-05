@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import TensorDataset, DataLoader
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
-from train_kfold import load_kfold_data, generate_contrastive_dataset, build_vocab
+from training.train_kfold import load_kfold_data, generate_contrastive_dataset, build_vocab
 
 device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
 train_valid_samples = load_kfold_data()

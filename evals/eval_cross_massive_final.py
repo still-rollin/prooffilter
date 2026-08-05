@@ -2,7 +2,7 @@ import json, random, torch
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder as DualEncoder
 from prooffilter.lightweight_cross_encoder import CrossEncoderFilterTransformer
-from train_cross_massive import CrossDataEncoder
+from training.train_cross_massive import CrossDataEncoder
 
 # Configuration
 MASSIVE_FILE = "backend/raw/mathlib_massive_all.json"

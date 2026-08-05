@@ -6,7 +6,7 @@ from torch.utils.data import TensorDataset, DataLoader
 # Import components
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
-from train_kfold import generate_contrastive_dataset
+from training.train_kfold import generate_contrastive_dataset
 
 # Configuration
 MASSIVE_FILE = "backend/raw/mathlib_massive_all.json"

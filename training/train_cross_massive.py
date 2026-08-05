@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import TensorDataset, DataLoader
 from prooffilter.lightweight_cross_encoder import CrossEncoderFilterTransformer
-from train_kfold import generate_contrastive_dataset
+from training.train_kfold import generate_contrastive_dataset
 
 # Configuration
 MASSIVE_FILE = "backend/raw/mathlib_massive_all.json"

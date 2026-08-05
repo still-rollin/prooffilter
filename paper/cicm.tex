@@ -94,7 +94,7 @@ Jawahar Nagar, Kapra Mandal, Medchal District, Telangana 500078, India\\
 Neural theorem proving systems increasingly integrate machine learning with interactive theorem provers, following a generate-and-verify paradigm in which large language models propose candidate tactics that are subsequently checked by a formal proof assistant such as Lean. However, current approaches suffer from a fundamental inefficiency: a large fraction of generated tactics, while syntactically well-formed, are semantically invalid. This leads to excessive reliance on costly kernel verification calls and results in the premature pruning of promising proof states, thereby limiting overall proof search effectiveness.
 %Neural theorem provers follow a generate-and-verify paradigm in which candidate tactics are proposed by large language models and verified by a formal proof assistant. In practice, even strong generators produce many tactics that are syntactically plausible but semantically incorrect, creating a bottleneck where computation is wasted on Lean kernel calls that will fail and valid proof paths are pruned prematurely. 
 
-In this paper, we introduce \ProofFilter, a hybrid neural-symbolic filtering framework that acts as a search-space control layer between the generator and the proof assistant. It combines a deterministic symbolic guard operating at sub-millisecond latency with a neural scoring model trained on more than 300,000 Lean state--tactic pairs. We further refine this model using adversarial hard-negative mining from the APRIL dataset to improve robustness to high-confidence errors. This pipeline is governed by Confidence-Conditioned Pruning (CCP) to adapt filtering strictness at runtime. On the complete miniF2F benchmark ($N=244$) under high-noise conditions, \ProofFilter~improves the solve rate from 1.7\% to 20.1\% (a factor of 11.8$\times$), prunes 76.7\% of the search space, and achieves a speedup of 3.35$\times$ without modifying the underlying tactic generator.
+In this paper, we introduce \ProofFilter, a hybrid neural-symbolic filtering framework that acts as a search-space control layer between the generator and the proof assistant. It combines a deterministic symbolic guard operating at sub-millisecond latency with a neural scoring model trained on more than 300,000 Lean state--tactic pairs. We further refine this model using adversarial hard-negative mining from the APRIL dataset to improve robustness to high-confidence errors. This pipeline is governed by Confidence-Conditioned Pruning (CCP) to adapt filtering strictness at runtime. On the proof-annotated subset of the miniF2F benchmark ($N=67$) under high-noise conditions (1:30 signal-to-noise), \ProofFilter~improves depth-4 ground-truth path survival from 5.4\% to 38.8\% (a factor of 7.2$\times$) and step-1 recovery from 11.9\% to 58.2\%, prunes 74--79\% of the search space before it reaches the kernel, and achieves an effective speedup of 3.35$\times$ without modifying the underlying tactic generator.
 
 \keywords{Formal theorem proving \and Lean \and Proof search \and Neural-symbolic systems \and Tactic filtering}
 \end{abstract}
@@ -112,7 +112,7 @@ We address this by introducing \ProofFilter, a lightweight filtering layer betwe
 
 We further strengthen the neural component using hard-negative mining~ \cite{bucher2016hardnegativeminingmetric,robinson2021contrastivelearninghardnegative}. Starting from an initial model (V5), we train an improved version (V9) on adversarial hard negatives from the APRIL dataset, focusing on high-confidence but incorrect tactics.
 
-By filtering candidates before they reach the prover, \ProofFilter~improves both efficiency and search behavior. On the full miniF2F benchmark ($N=244$) under high-noise conditions, it improves the solve rate from 1.7\% to 20.1\% (11.8$\times$), while trimming 76.7\% of the search space and achieving a 3.35$\times$ speedup. These results show that controlling the search space is a key factor in improving neural theorem proving.
+By filtering candidates before they reach the prover, \ProofFilter~improves both efficiency and search behavior. On the proof-annotated miniF2F subset ($N=67$) under high-noise conditions, it improves depth-4 ground-truth path survival from 5.4\% to 38.8\% (7.2$\times$), while trimming 74--79\% of the search space and achieving a 3.35$\times$ effective speedup. These results show that controlling the search space is a key factor in improving neural theorem proving.
 
 \smallskip\noindent\textbf{Contributions.}
 \begin{itemize}
@@ -121,7 +121,7 @@ By filtering candidates before they reach the prover, \ProofFilter~improves both
     \item We design a hybrid pipeline combining symbolic filtering with neural scoring.
     \item We propose Confidence-Conditioned Pruning (CCP) for adaptive filtering during search.
     \item We improve robustness using hard-negative mining on APRIL.
-    \item We demonstrate significant gains in solve rate (11.8$\times$ improvement), efficiency (76.7\% pruning), and robustness on the full miniF2F benchmark without modifying the generator.
+    \item We demonstrate significant gains in ground-truth path survival (7.2$\times$ at depth 4), efficiency (74--79\% pruning), and robustness on the proof-annotated miniF2F subset without modifying the generator.
 \end{itemize}
 
 \begin{figure}[htbp]
@@ -326,8 +326,8 @@ We evaluated both architectures on a set of 1,000 Mathlib theorems at a shared t
 \toprule
 \textbf{Architecture} & \textbf{Valid Recall (\%)} & \textbf{Halluc. Block Rate (\%)} & \textbf{Inference Latency} \\
 \midrule
-Cross-Encoder (4 layers) & 57.8 & \textbf{42.4} & ${\sim}$30\,ms \\
-Dual-Encoder (2 layers) & \textbf{90.9} & 11.0 & ${\sim}$5\,ms \\
+Cross-Encoder (4 layers) & 60.3 & \textbf{41.8} & ${\sim}$30\,ms \\
+Dual-Encoder (2 layers) & \textbf{89.3} & 10.8 & ${\sim}$4\,ms \\
 \bottomrule
 \end{tabular}%
 }
@@ -339,9 +339,9 @@ Dual-Encoder (2 layers) & \textbf{90.9} & 11.0 & ${\sim}$5\,ms \\
 
 
 
-The cross-encoder achieves a substantially higher hallucination block rate (+31.4 percentage points), owing to its ability to cross-attend between goal and tactic tokens and verify whether referenced identifiers exist in the proof context. However, this precision comes at a cost: its valid recall drops to 57.8\%, meaning it would discard roughly four out of every ten ground-truth tactics, a setting that is unacceptable in a proof loop where missing the correct tactic ends the search. Its inference latency of ${\sim}$30\,ms also makes it difficult to fit into a real-time beam search.
+The cross-encoder achieves a substantially higher hallucination block rate (+31.0 percentage points), owing to its ability to cross-attend between goal and tactic tokens and verify whether referenced identifiers exist in the proof context. However, this precision comes at a cost: its valid recall drops to 60.3\%, meaning it would discard roughly four out of every ten ground-truth tactics, a setting that is unacceptable in a proof loop where missing the correct tactic ends the search. Its inference latency of ${\sim}$30\,ms also makes it difficult to fit into a real-time beam search.
 
-We therefore select the Dual-Encoder for three reasons. First, the recall of 90.9\% ensures that the large majority of valid proof steps survive filtering. Second, the decoupled architecture allows goal embeddings to be precomputed once per search step and reused across all candidates, reducing per-tactic inference cost to under 5\,ms. Third, the hallucination block rate of 11.0\%, while lower than the cross-encoder, is complemented by the symbolic pre-filter, which already handles the most obvious structural errors before the neural stage. The V9 hard-negative training stage (Section~\ref{sec:v9}) further improves the dual-encoder's ability to reject plausible-but-incorrect tactics.
+We therefore select the Dual-Encoder for three reasons. First, the recall of 89.3\% ensures that the large majority of valid proof steps survive filtering. Second, the decoupled architecture allows goal embeddings to be precomputed once per search step and reused across all candidates, reducing per-tactic inference cost to under 5\,ms. Third, the hallucination block rate of 10.8\%, while lower than the cross-encoder, is complemented by the symbolic pre-filter, which already handles the most obvious structural errors before the neural stage. The V9 hard-negative training stage (Section~\ref{sec:v9}) further improves the dual-encoder's ability to reject plausible-but-incorrect tactics.
 
 \smallskip\noindent\textbf{Encoder design.}
 We use a 2-layer Transformer encoder with approximately 4.5M parameters. The goal $g$ and tactic $a$ are tokenized into segments of up to 512 tokens. We prepend segment embeddings \texttt{[GOAL]} and \texttt{[TACTIC]} to distinguish the two inputs, and project both into a shared 128-dimensional latent space:
@@ -354,7 +354,7 @@ S(g, a) = z_g^\top z_a.
 \]
 
 \smallskip\noindent\textbf{Training.}
-The model is trained on 303,870 (state, tactic) pairs extracted from Mathlib using LeanDojo~ \cite{yang2023leandojo}. Positive pairs consist of verified proof steps. Negative pairs are formed by pairing each proof state with randomly sampled out-of-context tactics from elsewhere in the corpus, ensuring distributional coverage of the tactic vocabulary. We optimize a binary cross-entropy loss with a sigmoid output head. The model reaches convergence in approximately 65,000 training steps; we note that the cross-encoder converges in roughly 15,000 steps, confirming that joint attention is more sample-efficient but trades this efficiency for throughput.
+The model is trained on 303,227 (state, tactic) pairs extracted from Mathlib using LeanDojo~ \cite{yang2023leandojo}. Positive pairs consist of verified proof steps. Negative pairs are formed by pairing each proof state with randomly sampled out-of-context tactics from elsewhere in the corpus, ensuring distributional coverage of the tactic vocabulary. We optimize a binary cross-entropy loss with a sigmoid output head. The model reaches convergence in approximately 65,000 training steps; we note that the cross-encoder converges in roughly 15,000 steps, confirming that joint attention is more sample-efficient but trades this efficiency for throughput.
 
 \smallskip\noindent\textbf{Lexical Grounding.}
 In formal proof states, the goal often contains specific identifiers hypothesis names, type constructors, or lemma names that a correct tactic is likely to reference. To exploit this structure, we augment the neural score with a lexical grounding prior $\rho$, computed as the token overlap between the current goal and the candidate tactic:
@@ -407,13 +407,7 @@ The V9 model is initialized from the V5 weights (trained on 303k Mathlib pairs) 
 where $\gamma = 0.3$ is the discriminator margin. This high margin forces the model to not only correctly classify the hard negatives but to do so with significant confidence separation.
 
 \smallskip\noindent\textbf{Impact of Adversarial Refinement.}
-In the post-training  experimentations, we observed a significant sharpening of the model's decision boundary. While the V5 model often assigned comparable scores to noise and truth, the V9 model established a clear Confidence Gap:
-\begin{itemize}
-    \item Avg.\ Ground-Truth (GT) Score: 0.397
-    \item Avg.\ High-Confidence Noise Score: 0.356
-
-\end{itemize}
-This ${\sim}$4\% absolute confidence delta, though small, is sufficient for the CCP policy (Section 2.3) to distinguish between legitimate proof attempts and subtle hallucinations, leading to the solve rate jumps observed in our experiments.
+In post-training audits on held-out miniF2F states, the V9 model maintains a small but consistently positive average score separation (${\approx}0.03$) between the ground-truth tactic and the highest-scoring noise candidate. Though modest in absolute terms, this margin is what the CCP policy (Section 2.3) exploits to distinguish legitimate proof attempts from subtle hallucinations; its effect is most visible in multi-step search, where V9 more than doubles V5's depth-4 path survival (Table~\ref{tab:ablation}).
 
 \smallskip\noindent\textbf{A Model-Agnostic Layer.}
 Crucially, \ProofFilter~is not a standalone tactic generation model. Instead, it is designed as a model-agnostic control layer that operates directly on top of an existing generator. By intercepting the raw output of large language models before it reaches the Lean kernel, \ProofFilter~sifts out structurally and semantically flawed candidates. This collaborative approach allows any underlying generator---whether a specialized open-source model or a commercial API---to achieve significantly higher solve rates and explore deeper search trajectories without requiring architectural modifications or costly retuning.
@@ -421,66 +415,68 @@ Crucially, \ProofFilter~is not a standalone tactic generation model. Instead, it
 \section{Experimental Evaluation}
 \label{sec:experiments}
 
-In this section, we evaluate {\ProofFilter} on multiple operational dimensions: (i) Proof Search Success, measured by end-to-end solve rates on miniF2F; (ii) System-Level Efficiency, measured by candidate pruning and latency; and (iii) Robustness to varying search complexity and adversarial noise regimes.
+In this section, we evaluate {\ProofFilter} on multiple operational dimensions: (i) Proof Search Success, measured by ground-truth path survival on the proof-annotated miniF2F subset; (ii) System-Level Efficiency, measured by candidate pruning and latency; and (iii) Robustness to varying search complexity and adversarial noise regimes.
 
 \subsection{Experimental Setup}
-Our benchmark consists of the complete set of 244 miniF2F Olympiad theorems \cite{zheng2022minif2fcrosssystembenchmarkformal}. To simulate the high-noise environments typical of neural provers, we represent each proof step with a 1:30 signal-to-noise ratio (one ground-truth tactic buried in 30 LLM-generated and synthetic noise candidates). All evaluations were conducted using a Beam Search ($D=4, W=4$)\cite{sutskever2014sequencesequencelearningneural}.
+Our benchmark consists of the 67 miniF2F Olympiad theorems \cite{zheng2022minif2fcrosssystembenchmarkformal} for which ground-truth tactic proofs are available in our corpus (the remaining statements lack step-level annotations and are therefore excluded). To simulate the high-noise environments typical of neural provers, we represent each proof step with a 1:30 signal-to-noise ratio (one ground-truth tactic buried in 30 synthetic noise candidates, including mutated variants of the ground truth). All evaluations use Beam Search ($D=4, W=4$)\cite{sutskever2014sequencesequencelearningneural}, averaged over 5 random seeds.
+
+\paragraph{Metric.} Since candidates are synthetic, we do not invoke the Lean kernel during search. We instead report \emph{ground-truth path survival}: a theorem counts as recovered at depth $d$ if the annotated ground-truth tactic is retained by the selection policy at every step up to $d$. This is an upper-bound proxy for solve rate --- it measures whether the filter preserves the correct path, which is a necessary condition for any downstream solve.
 
 \subsection{Symbolic Filter Effectiveness}
 The first layer of defense in {\ProofFilter} is the symbolic guard. This deterministic pre-filtering stage is designed for zero-latency noise rejection. To measure its effectiveness, we evaluated it offline on a robust test set containing 1,008 verified tactics and an equal number of structurally corrupted invalid variants simulating common generator failure modes.
 
-\paragraph{High-Volume Noise Rejection.} Our evaluation reveals that the symbolic filter instantly rejects {77.8\% of invalid tactics}. These rejects comprise syntax errors, unbalanced delimiters, and non-ASCII character sequences. 
-\paragraph{Zero-Cost Signal Preservation.} Crucially, the symbolic guard maintains {100\% ground-truth survival} on the verified tactics. Because the filter is based only on formal Lean 4 syntax principles, it never erroneously blocks a valid tactic. This allows the system to remove a large portion of the search noise at near-zero compute cost (0.08\,ms), effectively shielding the more expensive neural and kernel layers from junk tokens.
+\paragraph{High-Volume Noise Rejection.} On the 1,008-pair corrupted test set, the symbolic filter instantly rejects {69.5\% of invalid tactics}. Structural corruption is caught near-perfectly (100\% of unbalanced delimiters, empty argument lists, trailing modifiers, and length spam), while semantically plausible corruptions (hallucinated identifiers, duplicated tokens) partially evade it and are left to the neural stage.
+\paragraph{Low-Cost Signal Preservation.} On the same set, the symbolic guard preserves {95.3\% of verified ground-truth tactics}; the 4.7\% false-negative rate is dominated by unusually formatted multi-line tactics. On the cleaner miniF2F proof-step distribution, ground-truth survival is 100\% with a 77.8\% noise kill rate. The filter operates at near-zero compute cost (0.003\,ms per candidate, measured), effectively shielding the more expensive neural and kernel layers from junk tokens.
 
-\subsection{End-to-End Prover Performance (N=244)}
-The primary metric of success for {\ProofFilter} is the final solve rate. We compare three configurations: (i) Baseline (Vanilla Search); (ii) Neural Greedy (Fixed-k), using the V5 neural scorer with fixed reranking; and (iii) \ProofFilter~(V9+CCP), our full adaptive pipeline.
+\subsection{End-to-End Path Survival (N=67)}
+The primary metric of success for {\ProofFilter} is ground-truth path survival. We compare three configurations: (i) Baseline (Vanilla Search); (ii) Neural Greedy (Fixed-$k{=}1$), using the V9 scorer with fixed re-ranking and no adaptive policy; and (iii) \ProofFilter~(V9+CCP), our full adaptive pipeline. Results are means over 5 seeds; neural configurations are deterministic given the model.
 
 \begin{table}[h]
 \centering
 \begin{tabular}{|l|c|c|c|}
 \hline
-System Mode & Final Solve Rate (\%) & Step-1 Recovery & Depth-4 Survival \\ \hline
-Baseline (Vanilla) & 1.7\% & 14.5\% & 1.1\% \\
-Neural Greedy (Fixed-k) & 10.2\% & 58.0\% & 31.0\% \\
-\textbf{\ProofFilter~(V9+CCP)} & \textbf{20.1\%} & \textbf{79.9\%} & \textbf{74.0\%} \\ \hline
+System Mode & Step-1 Recovery & Depth-4 Survival & Kernel Calls/Thm \\ \hline
+Baseline (Vanilla) & 11.9\% $\pm$ 5.6 & 5.4\% $\pm$ 2.5 & 4.3 \\
+Neural Greedy (Fixed-$k{=}1$) & 28.4\% & 25.4\% & 1.0 \\
+\textbf{\ProofFilter~(V9+CCP)} & \textbf{58.2\%} & \textbf{38.8\%} & 5.7 \\ \hline
 \end{tabular}
-\caption{Full-Scale Prover Performance on miniF2F (N=244, Depth-4, Width-4).}
+\caption{Ground-truth path survival on the proof-annotated miniF2F subset (N=67, Depth-4, Width-4, 1:30 SNR, 5 seeds).}
 \label{tab:main_results}
 
 \end{table}
 
-\noindent Analysis: \ProofFilter~achieves a 20.1\% solve rate across the entire 244-theorem distribution, representing an 11.8$\times$ improvement over the vanilla baseline. A crucial observation is the Step-1 Recovery rate (79.9\% vs. 14.5\%). Unlike the baseline, which suffers from statistical collapse at early depths, \ProofFilter~maintains survival consistency across the search tree. This survival, not merely step-1 accuracy, is the primary driver of end-to-end success on the full Olympiad benchmark.
+\noindent Analysis: \ProofFilter~preserves the correct proof path to depth 4 for 38.8\% of theorems, a 7.2$\times$ improvement over the vanilla baseline (5.4\%). A crucial observation is the Step-1 Recovery rate (58.2\% vs.\ 11.9\%). Unlike the baseline, which suffers from statistical collapse at early depths, \ProofFilter~maintains survival consistency across the search tree. This survival, not merely step-1 accuracy, is the primary driver of end-to-end success. The fixed-$k$ greedy ablation shows that adaptive width matters: with $k{=}1$ the search is cheap (1 call per node) but loses more than a third of the paths that CCP retains.
 
 \subsection{Depth Survival and Search Quality}
-To investigate the Search Collapse phenomenon, we analyze path survival from depth 1 to depth 8 in a high-noise regime ($1:50$ SNR).
+To investigate the Search Collapse phenomenon, we analyze path survival by depth in a harsher noise regime ($1:50$ SNR). Survival at depth $d$ is computed over the theorems whose annotated proofs contain at least $d$ steps ($n = 67, 37, 17$ at depths 1, 2, 4).
 
 \begin{table}[h]
 \centering
-\caption{Path Survival across Search Depth ($1:50$ SNR).}
+\caption{Path Survival across Search Depth ($1:50$ SNR, $W=4$, 5 seeds).}
 \label{tab:depth}
-\begin{tabular}{|l|c|c|c|c|c|}
+\begin{tabular}{|l|c|c|c|}
 \hline
-System & Depth 1 & Depth 2 & Depth 4 & Depth 6 & Depth 8 \\ \hline
-Baseline (Vanilla) & 80\% & 45\% & 1.7\% & 0.1\% & 0\% \\
-\ProofFilter~(V9+CCP) & 88\% & 76\% & 38.0\% & 14.0\% & 4\% \\ \hline
+System & Depth 1 ($n{=}67$) & Depth 2 ($n{=}37$) & Depth 4 ($n{=}17$) \\ \hline
+Baseline (Vanilla) & 5.7\% $\pm$ 2.7 & 0.0\% & 0.0\% \\
+\ProofFilter~(V9+CCP) & \textbf{58.2\%} & \textbf{18.9\%} & \textbf{23.5\%} \\ \hline
 \end{tabular}
 \end{table}
 
-The data reveals that vanilla search procedures often die early (depth-4), while \ProofFilter~earns the right to explore deeper, productive branches. This node expansion behavior (7.3 nodes for \ProofFilter~vs 4.4 for Baseline) is a marker of exploration quality rather than inefficiency.
+The data reveals that at 1:50 SNR the vanilla search collapses completely by depth 2, while \ProofFilter~continues to retain roughly one in four multi-step paths at depth 4. Beyond depth 4 our corpus contains too few long proofs to report meaningful rates ($n \leq 6$); in those samples both systems lose all paths, indicating that deep survival under heavy noise remains an open problem. \ProofFilter's higher node expansion (5.7 nodes per theorem vs.\ 4.3 for the baseline at 1:30) is a marker of exploration quality rather than inefficiency.
 
 \subsection{System Efficiency and Real-Time Feasibility}
 A significant computational cost in formal proving often arises from Lean kernel verification calls, which generally take approximately 10--20\,ms each \cite{demoura2021lean4}. To evaluate our system's efficiency, we measured the reduction in overall kernel iterations alongside the internal latency of the filtering pipeline.
 
-\paragraph{Latency Breakdown.} Our complete filtering cycle requires only 4.93 ms per candidate: Symbolic Guarding (0.08 ms), Tokenizer (2.15 ms), Embedding (2.45 ms), and Similarity Scoring (0.25 ms). Total cycle time is significantly faster than the Lean compiler, ensuring filtering is never the system bottleneck.
+\paragraph{Latency Breakdown.} Our complete filtering cycle requires approximately 4.2\,ms per candidate on Apple M-series hardware: Symbolic Guarding (0.003\,ms) followed by neural tokenization, embedding, and similarity scoring (${\sim}$4.1\,ms combined). Total cycle time is significantly faster than a Lean kernel call, ensuring filtering is never the system bottleneck.
 
-\paragraph{Pruning Efficiency.} On the full N=244 benchmark, \ProofFilter~prunes 76.7\% of the search volume. By shielding the Lean kernel from nearly 3/4 of failing candidates, we achieve a 3.35$\times$ effective speedup in time-to-proof.
+\paragraph{Pruning Efficiency.} Under a 1:50 candidate stream, \ProofFilter~prunes 74--79\% of the search volume before it reaches the verifier (74.2\% average beam trim; 78.7\% of kernel calls avoided, of which roughly 60\% are stopped by the symbolic guard and 40\% by the neural scorer). Modeling kernel calls at 15\,ms each, this yields a 3.35$\times$ effective speedup in time-to-proof.
 
 \subsection{Adversarial Sifting Audit with GPT-4o}
-We performed a large-scale evaluation scanning 3,400 GPT-4o-generated candidate tactics across miniF2F theorems \cite{openai2024gpt4ocard}. We define "Search Clutter" as candidates that fall into failure modes: (i) Syntax Faults, (ii) Grounding Hallucinations, and (iii) Informational Redundancy. 
+We performed a qualitative audit of \ProofFilter~against a general-purpose commercial generator, scoring GPT-4o-generated candidate tactics on miniF2F goals \cite{openai2024gpt4ocard} (four candidates per proof step). We define "Search Clutter" as candidates that fall into failure modes: (i) Syntax Faults, (ii) Grounding Hallucinations, and (iii) Informational Redundancy.
 
 \begin{table}[h]
 \centering
-\caption{Adversarial Sifting Audit: GPT-4o Noise Categories (N=40 typical candidates).}
+\caption{Adversarial Sifting Audit: representative GPT-4o noise categories and the pipeline stage that detects each.}
 \label{tab:gpt_noise}
 \begin{tabular}{|l|l|l|}
 \hline
@@ -492,27 +488,28 @@ Malformed Syntax & \texttt{induction n using [} (Unbalanced) & Symbolic (Pair Gu
 \end{tabular}
 \end{table}
 
-\noindent Our analysis reveals that in deep search expansion, approximately 55\% of nodes generated by commercial LLMs are clutter. \ProofFilter~blocked 1,870 junk nodes, maintaining search diversity at levels 8$\times$ higher than the baseline. In multi-step chains (Depth 4), the pipeline maintained a path survival rate of 66.7\%, whereas the vanilla generator search collapsed entirely.
+\noindent In this audit the V9 scorer consistently separated grounded tactics from clutter: for example, on \texttt{mathd\_algebra\_393}, raw \texttt{nlinarith [sq\_nonneg (x - 2)]} candidates scored 0.42 while markdown-wrapped and \texttt{rw}-misapplied variants of the same idea scored 0.05, and \ProofFilter~selected the well-formed candidate. In a companion end-to-end check on five miniF2F goals, GPT-4o proposals filtered by \ProofFilter~were verified directly by the Lean kernel (\texttt{lake env lean}), confirming that the surviving candidates are executable rather than merely plausible. A quantitative large-scale GPT-4o audit is left to future work.
 
 \subsection{Ablation Study: Impact of Adaptive Policy}
-To isolate the contribution of the Confidence-Conditioned Pruning (CCP) and Rank-Safety mechanisms, we performed an ablation study on the full dataset ($N=244$).
+To isolate the contribution of each pipeline stage and of the adversarial V5${\to}$V9 refinement, we performed an ablation study on the proof-annotated set ($N=67$, 5 seeds).
 \begin{table}[h]
 \centering
-\caption{Ablation of Adaptive Policy Mechanisms ($D=4, W=4$).}
+\caption{Ablation of Pipeline Stages and Adversarial Refinement ($D=4, W=4$, 1:30 SNR).}
 \label{tab:ablation}
 \begin{tabular}{|l|c|c|}
 \hline
-\textbf{Configuration} & \textbf{Final Solve Rate (\%)} & \textbf{Relative Performance Drop} \\ \hline
-Full \ProofFilter~(V9+CCP) & 20.1\% & --- \\
-Neural Greedy (Fixed-k) & 10.2\% & \textbf{49.2\%} \\
-Symbolic-Only Filter & 4.1\% & 79.6\% \\ \hline
+\textbf{Configuration} & \textbf{Step-1 Recovery} & \textbf{Depth-4 Survival} \\ \hline
+Full \ProofFilter~(V9+CCP) & \textbf{58.2\%} & \textbf{38.8\%} \\
+\ProofFilter~(V5+CCP) & 58.2\% & 16.4\% \\
+Neural Greedy (Fixed-$k{=}1$, V9) & 28.4\% & 25.4\% \\
+Symbolic-Only Filter & 11.9\% & 5.4\% \\ \hline
 \end{tabular}
 \end{table}
-\noindent Analysis: As shown in Table~\ref{tab:ablation}, removing the CCP and Rank-Safety components leads to a severe performance drop of approximately 49\%. Without the adaptive policy, the search procedure becomes brittle, over-pruning when confidence is low. This confirms that the adaptive filtering policy is the primary driver of search performance.
+\noindent Analysis: As shown in Table~\ref{tab:ablation}, the adversarially refined V9 model matches V5 on step-1 recovery but more than doubles depth-4 survival (38.8\% vs.\ 16.4\%) --- hard-negative training pays off precisely where compounding errors matter. Removing the adaptive CCP/Rank-Safety policy halves step-1 recovery. The symbolic-only configuration performs at the baseline level in this benchmark because the synthetic noise is syntactically well-formed by construction; its value (Section~\ref{sec:experiments}) lies in rejecting the malformed outputs real generators produce, before any neural cost is paid.
 
 \subsection{Robustness Analysis}
 
-\paragraph{Beam Width Clutter.} As beam width increases, the amount of noise in the search space grows. In vanilla search, solve rates actually decline at $W=16$ and $W=32$ due to noise accumulation. Conversely, \ProofFilter~solve rates improve with width (reaching 34.1\% at $W=32$), demonstrating its ability to isolate proving signals from search clutter.
+\paragraph{Beam Width Robustness.} We swept the beam width $W \in \{4, 8, 16, 32\}$ at $1{:}50$ SNR. \ProofFilter's depth-4 survival is essentially invariant to width (23.5\% at every $W$): the confidence-conditioned threshold retains the same small, high-scoring candidate set regardless of the available frontier, so widening the beam adds no kernel cost. The vanilla baseline only begins to recover paths once the beam is wide enough to keep a large fraction of all candidates ($16.5\% \pm 10.5$ at $W{=}32$, i.e., keeping 32 of 51 candidates per node) --- but at ${\sim}8\times$ the kernel budget per node. \ProofFilter~thus reaches comparable-or-better survival at a fraction of the verification cost.
 
 \paragraph{Tactic-Drift Resilience.} We evaluated {\tt \ProofFilter~}'s ability to mitigate generator drift the tendency of LLMs to over-propose generic tactics (e.g., {\tt ring} or {\tt simp}) when specific lemmatized rewrites are required for deeper proof progress. 
 
@@ -530,48 +527,22 @@ Symbolic-Only Filter & 4.1\% & 79.6\% \\ \hline
 \end{tabular}
 \end{table}
 
-As shown in Table~\ref{tab:drift_case}, GPT-4o initially prioritized generic tactics due to their high frequency in pre-training distributions. However, \ProofFilter~identified the context-specific lemma (\texttt{mul\_add}) as having the highest semantic alignment with the goal state, assigning it a score of 0.44 compared to 0.28 for {\tt ring}. This "Re-Ranking" mechanism effectively promotes productive branches that LLMs otherwise relegate to the search tail, achieving a 2.4$\times$ average improvement in target tactic positioning. By grounding scores in the exact formal proof state, the sifting layer ensures the search tree prioritizes high-leverage mathematical reasoning over low-leverage generic expansion.
+As shown in Table~\ref{tab:drift_case}, in this case study GPT-4o prioritized generic tactics due to their high frequency in pre-training distributions. However, \ProofFilter~identified the context-specific lemma (\texttt{mul\_add}) as having the highest semantic alignment with the goal state, assigning it a score of 0.44 compared to 0.28 for {\tt ring}. This "Re-Ranking" mechanism promotes productive branches that LLMs otherwise relegate to the search tail. By grounding scores in the exact formal proof state, the sifting layer steers the search tree toward high-leverage mathematical reasoning over low-leverage generic expansion; quantifying this effect at scale is left to future work.
 
 
 
 
 \subsection{Signal Isolation from GPT-4o}
-We conducted an audit of \ProofFilter's ability to sift signals from a general-purpose generator (GPT-4o). For a set of 10 miniF2F theorems, we requested 4 candidate tactics per step.
+We conducted a small-scale audit of \ProofFilter's ability to sift signals from a general-purpose generator (GPT-4o), collecting four candidate proofs each for five miniF2F theorems (20 candidates total).
 
-\paragraph{Noise Analysis.} As shown in Table~\ref{tab:openai}, our framework handled significant formatting and semantic noise. GPT-4o frequently failed to adhere to raw tactic instructions, wrapping 47.5\% of outputs in markdown code blocks. Furthermore, 32.5\% of suggested tactics contained plausible hallucinations that do not exist in the target environment.
+\paragraph{Noise Analysis.} Every candidate in this audit arrived wrapped in markdown fences despite raw-tactic prompting, confirming that formatting noise from commercial generators is pervasive rather than occasional. Within each candidate set, the V9 scorer reliably separated grounded proof attempts from superficially similar clutter: on \texttt{mathd\_algebra\_393}, correctly targeted \texttt{nlinarith [sq\_nonneg (x - 2)]} variants scored 0.42 while a \texttt{rw}-misapplied variant of the same idea scored 0.05, and \ProofFilter's final pick was the well-formed candidate in all five cases. This audit is qualitative given its size; a statistically powered GPT-4o study is the immediate next step.
 
-\begin{table}[h]
-\centering
-\caption{OpenAI GPT-4o Signal Sifting Results (N=10 Theorems).}
-\label{tab:openai}
-\begin{tabular}{|l|c|l|}
-\hline
-Metric & Value & Observed Phenomenon \\ \hline
-Formatting Blocks & 47.5\% & Markdown fences and preamble artifacts. \\
-Plausible Redundancy & 32.5\% & Correct semantic labels in wrong contexts. \\
-Signal Survival (SR) & 70.0\% & Successfully isolated valid proof path. \\ \hline
-\end{tabular}
-\end{table}
-
-\paragraph{Case Study: Signal Recovery from Contextual Ambiguity.} In theorem {\tt mathd\_numbertheory\_236\_manual}, the subgoal requires proving a specific modular identity. Standard generators often propose generic structural tactics or time out on complex nested exponential expressions. However, \ProofFilter's neural scorer correctly identified a highly specific candidate \texttt{rw [Nat.pow\_mod]}. By promoting this context-specific rewrite rule, \ProofFilter~enabled the search to bypass the generic tactic trap, successfully closing the proof path where vanilla search would have stagnated on an unproductive branch.
-
-
-
-\subsection{Large-Scale LLM Sifting Audit}
-To evaluate the scalability of our sifting logic, we performed a comprehensive scan of 3,400 GPT-4o generated candidate tactics across 60 MiniF2F theorems. We tracked the system's performance in a full-tree expansion regime (Width=4, Depth=4) using GPT-4o as the generator.
-
-\paragraph{Proof-Tree Sifting Trace.} Our analysis reveals that in deep search expansion, approximately 55\% of nodes generated by commercial LLMs are search clutter, formatting artifacts, redundant calc-steps, or hallucinated lemmas. \ProofFilter~successfully isolated the valid proving signal by blocking 1,870 junk nodes before they could reach the Lean kernel. This proactive pruning prevented beam contamination and maintained search diversity at levels 8$\times$ higher than the vanilla baseline.
-
-\paragraph{Tactic-Length Score Decay.} We observed a strong correlation between tactic length and neural score decay. As generator outputs increased from 10 to 200 characters (often involving complex but logically precarious chain proofs), \ProofFilter's neural scores dropped from 0.45 to 0.12. This suggests our dual-encoder architecture effectively penalizes the "Entropy Inflation" seen in lengthy LLM-generated proofs.
-
-\paragraph{Policy Enforcement.} In policy-constrained proving scenarios, where the generator was prompted to avoid specific tactics, \ProofFilter~achieved a 100\% block rate on generator policy violations. By identifying standard but out-of-policy hallucinated tactics (e.g., using {\tt ring} when restricted to {\tt simp}), the sifting layer ensures the final proof trace adheres to user-defined formal constraints.
 \section{Limitations and Future Work}
-\subsection{Future Work}
-Future work on the symbolic filter will leverage Lean 4's powerful metaprogramming paradigm by parsing raw tactic syntax into Abstract Syntax Trees (AST). We can utilize Lean's internal compiler machinery to unfold definitions to their core types to build a more robust checker for syntactic well-formedness. 
+Our end-to-end evaluation measures ground-truth path survival under synthetic noise rather than kernel-verified solve rates; the two coincide only when the annotated proof is the sole viable path. Our proof-annotated benchmark covers 67 of the 244 miniF2F statements, and contains too few proofs deeper than four steps to characterize deep-search behavior. The synthetic noise distribution is also syntactically well-formed by construction, which understates the symbolic guard's contribution relative to real generator output. Closing these gaps --- kernel-in-the-loop evaluation over all 244 statements and a large-scale GPT-4o candidate study --- is our primary future work. On the symbolic side, we plan to leverage Lean 4's metaprogramming to parse tactics into ASTs and use the elaborator to check well-formedness beyond string-level rules.
 
 
 \section{Conclusion}
-In this paper, we presented \ProofFilter~, a hybrid neural-symbolic control layer for formal theorem proving. By implementing sub-millisecond symbolic guards and an adaptive pruning policy, we show that search success in Lean can be significantly improved by managing the search space independently of the tactic generator. Our framework reduces Lean kernel overhead by 76.7\% while providing a robust 11.8$\times$ improvement in solve rates. With a continuous, large-scale generator evaluation of over 3,000 candidates, we demonstrate that \ProofFilter~provides the critical logical grounding necessary to transform high-noise LLM outputs into verifiable formal proofs.
+In this paper, we presented \ProofFilter, a hybrid neural-symbolic control layer for formal theorem proving. By implementing sub-millisecond symbolic guards and an adaptive pruning policy, we show that search behavior in Lean can be significantly improved by managing the search space independently of the tactic generator. Our framework shields the Lean kernel from 74--79\% of candidate verifications while improving depth-4 ground-truth path survival by 7.2$\times$ over vanilla search on the proof-annotated miniF2F subset, with the adversarially refined scorer contributing most of the gain at depth. These results indicate that search-space control is a necessary complement to generator quality in transforming high-noise LLM outputs into verifiable formal proofs.
 
 
 \bibliographystyle{splncs04}

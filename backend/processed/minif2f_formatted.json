@@ -1,0 +1,337 @@
+[
+    {
+        "name": "mathd_algebra_182",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_182 (y : ℂ) : 7 * (3 * y + 2) = 21 * y + 14 := by",
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_algebra_116",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_116 (k x : ℝ) (h₀ : x = (13 - Real.sqrt 131) / 4)\n    (h₁ : 2 * x ^ 2 - 13 * x + k = 0) : k = 19 / 4 := by",
+        "proof": "rw [h₀] at h₁\n\n  have hk :\n      k =\n        13 * ((13 - Real.sqrt 131) / 4)\n        - 2 * ((13 - Real.sqrt 131) / 4) ^ 2 := by\n    linarith\n\n  rw [hk]\n  ring\n\n  have hsq : (Real.sqrt 131) ^ 2 = 131 := by\n    have : (0 : ℝ) ≤ 131 := by norm_num\n    exact Real.sq_sqrt this\n\n  rw [hsq]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_169",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_169 : Nat.gcd 20! 200000 = 40000 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_149",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_149 :\n  (∑ k ∈ Finset.filter (fun x => x % 8 = 5 ∧ x % 6 = 3) (Finset.range 50), k) = 66 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_462",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_462 : ((1 : ℚ) / 2 + 1 / 3) * (1 / 2 - 1 / 3) = 5 / 36 := by",
+        "proof": "simp_all only [one_div]\n  norm_num"
+    },
+    {
+        "name": "amc12_2001_p9",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12_2001_p9 (f : ℝ → ℝ) (h₀ : ∀ x > 0, ∀ y > 0, f (x * y) = f x / y) (h₁ : f 500 = 3) :\n    f 600 = 5 / 2 := by",
+        "proof": "specialize h₀ 500 _ (6 / 5) _\n  · linarith\n  · linarith\n  calc\n    f 600 = f (500 * (6 / 5)) := by\n      congr\n      norm_num\n    _ = f 500 / (6 / 5) := by rw [h₀]\n    _ = 3 / (6 / 5) := by rw [h₁]\n    _ = 5 / 2 := by norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_48",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_48 (b : ℕ) (h₀ : 0 < b) (h₁ : 3 * b ^ 2 + 2 * b + 1 = 57) : b = 4 := by",
+        "proof": "simp_all only [succ.injEq]\n  apply le_antisymm\n  · nlinarith\n  · nlinarith"
+    },
+    {
+        "name": "mathd_numbertheory_466",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_466 : (∑ k ∈ Finset.range 11, k) % 9 = 1 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_132",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_132 : 2004 % 12 = 0 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_188",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_188 : Nat.gcd 180 168 = 12 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_109",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_109 (v : ℕ → ℕ) (h₀ : ∀ n, v n = 2 * n - 1) :\n  (∑ k ∈ Finset.Icc 1 100, v k) % 7 = 4 := by",
+        "proof": "simp_all only [ge_iff_le, gt_iff_lt, lt_one_iff]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_236_manual",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_236_manual : 1999 ^ 2000 % 5 = 1 := by",
+        "proof": "have h1 : 1999 % 5 = 4 := by rfl\n\n  rw [Nat.pow_mod]\n  rw [h1]\n\n  have h2 : 4 ^ 2 % 5 = 1 := by rfl\n\n  have h3 : 4 ^ 2000 = (4 ^ 2) ^ 1000 := by\n    rw [← pow_mul]\n\n  rw [h3]\n  rw [Nat.pow_mod]\n  rw [h2]\n\n  simp"
+    },
+    {
+        "name": "mathd_numbertheory_24",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_24 : (∑ k ∈ Finset.Icc 1 9, 11 ^ k) % 100 = 59 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_101",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_101 (x : ℝ) (h₀ : x ^ 2 - 5 * x - 4 ≤ 10) : x ≥ -2 ∧ x ≤ 7 := by",
+        "proof": "simp_all only [rpow_two, tsub_le_iff_right, ge_iff_le]\n  apply And.intro\n  · nlinarith\n  · nlinarith"
+    },
+    {
+        "name": "amc12_2000_p5",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12_2000_p5 (x p : ℝ) (h₀ : x < 2) (h₁ : abs (x - 2) = p) : x - p = 2 - 2 * p := by",
+        "proof": "suffices abs (x - 2) = -(x - 2) by\n    rw [h₁] at this\n    linarith\n  apply abs_of_neg\n  linarith"
+    },
+    {
+        "name": "mathd_numbertheory_200",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_200 : 139 % 11 = 7 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_455",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_455 (x : ℝ) (h₀ : 2 * (2 * (2 * (2 * x))) = 48) : x = 3 := by",
+        "proof": "linarith"
+    },
+    {
+        "name": "mathd_numbertheory_45",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_45 : Nat.gcd 6432 132 + 11 = 23 := by",
+        "proof": "simp_all only [succ.injEq]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_739",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_739 : 9! % 10 = 0 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_126",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_126 (x y : ℝ) (h₀ : 2 * 3 = x - 9) (h₁ : 2 * -5 = y + 1) : x = 15 ∧ y = -11 := by",
+        "proof": "simp_all only [mul_neg]\n  apply And.intro\n  · linarith\n  · linarith"
+    },
+    {
+        "name": "amc12a_2008_p2",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2008_p2 (x : ℝ) (h₀ : x * (1 / 2 + 2 / 3) = 1) : x = 6 / 7 := by",
+        "proof": "simp_all only [one_div]\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_35",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_35 (p q : ℝ → ℝ) (h₀ : ∀ x, p x = 2 - x ^ 2)\n    (h₁ : ∀ x : ℝ, x ≠ 0 → q x = 6 / x) : p (q 2) = -7 := by",
+        "proof": "simp_all only [rpow_two, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, div_pow]\n  norm_num"
+    },
+    {
+        "name": "amc12a_2021_p7",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2021_p7 (x y : ℝ) : 1 ≤ (x * y - 1) ^ 2 + (x + y) ^ 2 := by",
+        "proof": "simp only [sub_eq_add_neg, add_right_comm]\n  ring\n  nlinarith"
+    },
+    {
+        "name": "mathd_numbertheory_102",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_102 : 2 ^ 8 % 5 = 1 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_81",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_81 : 71 % 3 = 2 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_155",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_155 :\n  Finset.card (Finset.filter (fun x => x % 19 = 7) (Finset.Icc 100 999)) = 48 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_393",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_393 (σ : Equiv ℝ ℝ) (h₀ : ∀ x, σ.1 x = 4 * x ^ 3 + 1) : σ.2 33 = 2 := by",
+        "proof": "simp_all only [Equiv.toFun_as_coe, Equiv.invFun_as_coe]\n  rw [σ.symm_apply_eq]\n  simp_all only\n  norm_cast"
+    },
+    {
+        "name": "mathd_algebra_15",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_15 (s : ℕ → ℕ → ℕ)\n    (h₀ : ∀ a b, 0 < a ∧ 0 < b → s a b = a ^ (b : ℕ) + b ^ (a : ℕ)) : s 2 6 = 100 := by",
+        "proof": "simp_all only [and_imp, zero_lt_two, zero_lt_succ]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_211",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_211 :\n  Finset.card (Finset.filter (fun n => 6 ∣ 4 * ↑n - (2 : ℤ)) (Finset.range 60)) = 20 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_640",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_640 : (91145 + 91146 + 91147 + 91148) % 4 = 2 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "algebra_2rootsintpoly_am10tap11eqasqpam110",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem algebra_2rootsintpoly_am10tap11eqasqpam110 (a : ℂ) :\n    (a - 10) * (a + 11) = a ^ 2 + a - 110 := by",
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_algebra_43",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_43 (a b : ℝ) (f : ℝ → ℝ) (h₀ : ∀ x, f x = a * x + b) (h₁ : f 7 = 4)\n  (h₂ : f 6 = 3) : f 3 = 0 := by",
+        "proof": "simp_all only\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_214",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_214 (a : ℝ) (f : ℝ → ℝ) (h₀ : ∀ x, f x = a * (x - 2) ^ 2 + 3) (h₁ : f 4 = 4) :\n  f 6 = 7 := by",
+        "proof": "simp_all only [rpow_two]\n  linarith"
+    },
+    {
+        "name": "amc12a_2009_p2",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2009_p2 : 1 + 1 / (1 + 1 / (1 + 1)) = (5 : ℚ) / 3 := by",
+        "proof": "simp_all only [one_div]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_136",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_136 (n : ℕ) (h₀ : 123 * n + 17 = 39500) : n = 321 := by",
+        "proof": "simp_all only [succ.injEq]\n  linarith"
+    },
+    {
+        "name": "amc12_2000_p11",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12_2000_p11 (a b : ℝ) (h₀ : a ≠ 0 ∧ b ≠ 0) (h₁ : a * b = a - b) :\n    a / b + b / a - a * b = 2 := by",
+        "proof": "rcases h₀ with ⟨ha, hb⟩\n\n  field_simp\n\n  rw [← mul_pow]\n\n  nlinarith [h₁]"
+    },
+    {
+        "name": "amc12b_2003_p9",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12b_2003_p9 (a b : ℝ) (f : ℝ → ℝ) (h₀ : ∀ x, f x = a * x + b) (h₁ : f 6 - f 2 = 12) :\n    f 12 - f 2 = 30 := by",
+        "proof": "simp_all only [add_sub_add_right_eq_sub]\n  linarith"
+    },
+    {
+        "name": "algebra_2complexrootspoly_xsqp49eqxp7itxpn7i",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem algebra_2complexrootspoly_xsqp49eqxp7itxpn7i (x : ℂ) :\n    x ^ 2 + 49 = (x + 7 * Complex.I) * (x + -7 * Complex.I) := by",
+        "proof": "simp_all only [Complex.cpow_two, neg_mul]\n  ring\n  simp_all only [Complex.I_sq, neg_mul, one_mul, sub_neg_eq_add]\n  ring"
+    },
+    {
+        "name": "mathd_numbertheory_198",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_198 : 5 ^ 2005 % 100 = 25 := by",
+        "proof": "have h_induction : ∀ n ≥ 2, 5 ^ n % 100 = 25 := by\n    intro n hn\n    induction n, hn using Nat.le_induction with\n    | base =>\n      norm_num\n    | succ n _ ih =>\n      rw [pow_succ]\n      rw [Nat.mul_mod]\n      rw [ih]\n\n  apply h_induction\n  decide"
+    },
+    {
+        "name": "mathd_algebra_132",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_132 (x : ℝ) (f g : ℝ → ℝ) (h₀ : ∀ x, f x = x + 2) (h₁ : ∀ x, g x = x ^ 2)\n  (h₂ : f (g x) = g (f x)) : x = -1 / 2 := by",
+        "proof": "simp_all only [rpow_two]\n  linarith"
+    },
+    {
+        "name": "mathd_numbertheory_37",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_37 : Nat.lcm 9999 100001 = 90900909 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_301",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_301 (j : ℕ) (h₀ : 0 < j) : 3 * (7 * ↑j + 3) % 7 = 2 := by",
+        "proof": "calc\n    3 * (7 * ↑j + 3) % 7 = (3 * 3 + 3 * ↑j * 7) % 7 := by ring_nf\n    _ = 3 * 3 % 7 := by apply Nat.add_mul_mod_self_right\n    _ = 2 := by norm_num"
+    },
+    {
+        "name": "amc12a_2013_p7",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2013_p7 (s : ℕ → ℝ) (h₀ : ∀ n, s (n + 2) = s (n + 1) + s n) (h₁ : s 9 = 110)\n    (h₂ : s 7 = 42) : s 4 = 10 := by",
+        "proof": "simp_all only [zero_add]\n  linarith"
+    },
+    {
+        "name": "mathd_algebra_104",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_104 (x : ℝ) (h₀ : 125 / 8 = x / 12) : x = 375 / 2 := by",
+        "proof": "linarith"
+    },
+    {
+        "name": "mathd_numbertheory_252",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_252 : 7! % 23 = 3 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_403",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_403 : (∑ k ∈ Nat.properDivisors 198, k) = 270 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_190",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_190 : ((3 : ℝ) / 8 + 7 / 8) / (4 / 5) = 25 / 16 := by",
+        "proof": "norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_269",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_269 : (2005 ^ 2 + 2005 ^ 0 + 2005 ^ 0 + 2005 ^ 5) % 100 = 52 := by",
+        "proof": "simp_all only [_root_.pow_zero]\n  apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_101",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_101 : 17 * 18 % 4 = 2 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_451",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_451 (σ : Equiv ℝ ℝ) (h₀ : σ.2 (-15) = 0) (h₁ : σ.2 0 = 3) (h₂ : σ.2 3 = 9)\n    (h₃ : σ.2 9 = 20) : σ.1 (σ.1 9) = 0 := by",
+        "proof": "simp only [Equiv.invFun_as_coe, eq_comm] at h₀ h₁ h₂ h₃\n  simp only [Equiv.toFun_as_coe]\n  rw [← Equiv.apply_eq_iff_eq_symm_apply σ] at h₂\n  rw [← Equiv.apply_eq_iff_eq_symm_apply σ] at h₁\n  have h₄ := (Equiv.apply_eq_iff_eq σ).mpr h₂\n  rw [h₁] at h₄\n  exact h₄"
+    },
+    {
+        "name": "amc12a_2003_p1",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2003_p1 (u v : ℕ → ℕ) (h₀ : ∀ n, u n = 2 * n + 2) (h₁ : ∀ n, v n = 2 * n + 1) :\n    ((∑ k ∈ Finset.range 2003, u k) - ∑ k ∈ Finset.range 2003, v k) = 2003 := by",
+        "proof": "have h_uv : ∀ k, u k = v k + 1 := by\n      intro k\n      rw [h₀, h₁]\n\n    rw [Finset.sum_congr rfl (fun k _ => h_uv k)]\n    rw [Finset.sum_add_distrib]\n    simp"
+    },
+    {
+        "name": "algebra_2rootspoly_apatapbeq2asqp2ab",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem algebra_2rootspoly_apatapbeq2asqp2ab (a b : ℂ) :\n    (a + a) * (a + b) = 2 * a ^ 2 + 2 * (a * b) := by",
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_algebra_568",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_568 (a : ℝ) :\n    (a - 1) * (a + 1) * (a + 2) - (a - 2) * (a + 1) = a ^ 3 + a ^ 2 := by",
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_algebra_159",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_159 (b : ℝ) (f : ℝ → ℝ)\n  (h₀ : ∀ x, f x = 3 * x ^ 4 - 7 * x ^ 3 + 2 * x ^ 2 - b * x + 1) (h₁ : f 1 = 1) : b = -2 := by",
+        "proof": "have h : 3 * 1 ^ 4 - 7 * 1 ^ 3 + 2 * 1 ^ 2 - b * 1 + 1 = 1 := by\n    simpa [h₀] using h₁\n\n  norm_num at h\n  linarith"
+    },
+    {
+        "name": "algebra_manipexpr_apbeq2cceqiacpbceqm2",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem algebra_manipexpr_apbeq2cceqiacpbceqm2 (a b c : ℂ) (h₀ : a + b = 2 * c)\n  (h₁ : c = Complex.I) : a * c + b * c = -2 := by",
+        "proof": "rw [← add_mul, h₀, h₁, mul_assoc, Complex.I_mul_I]\n  ring"
+    },
+    {
+        "name": "mathd_algebra_67",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_67 (f g : ℝ → ℝ) (h₀ : ∀ x, f x = 5 * x + 3) (h₁ : ∀ x, g x = x ^ 2 - 2) :\n    g (f (-1)) = 2 := by",
+        "proof": "simp_all only [rpow_two, mul_neg, mul_one]\n  norm_num"
+    },
+    {
+        "name": "mathd_numbertheory_30",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_30 :\n  (33818 ^ 2 + 33819 ^ 2 + 33820 ^ 2 + 33821 ^ 2 + 33822 ^ 2) % 17 = 0 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_numbertheory_961",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_961 : 2003 % 11 = 1 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "algebra_manipexpr_2erprsqpesqeqnrpnesq",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem algebra_manipexpr_2erprsqpesqeqnrpnesq (e r : ℂ) :\n  2 * (e * r) + (e ^ 2 + r ^ 2) = (-r + -e) ^ 2 := by",
+        "proof": "ring"
+    },
+    {
+        "name": "mathd_algebra_119",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_119 (d e : ℝ) (h₀ : 2 * d = 17 * e - 8) (h₁ : 2 * e = d - 9) : e = 2 := by",
+        "proof": "linarith"
+    },
+    {
+        "name": "numbertheory_2dvd4expn",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem numbertheory_2dvd4expn (n : ℕ) (h₀ : n ≠ 0) : 2 ∣ 4 ^ n := by",
+        "proof": "revert n h₀\n  rintro ⟨k, rfl⟩\n  · norm_num\n  apply dvd_pow\n  norm_num"
+    },
+    {
+        "name": "mathd_algebra_251",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_251 (x : ℝ) (h₀ : x ≠ 0) (h₁ : 3 + 1 / x = 7 / x) : x = 2 := by",
+        "proof": "simp_all only [ne_eq, one_div]\n  field_simp [h₀] at h₁\n  linarith"
+    },
+    {
+        "name": "mathd_numbertheory_84",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_84 : Int.floor ((9 : ℝ) / 160 * 100) = 5 := by",
+        "proof": "rw [Int.floor_eq_iff]\n  constructor\n  all_goals norm_num"
+    },
+    {
+        "name": "mathd_algebra_181",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_181 (n : ℝ) (h₀ : n ≠ 3) (h₁ : (n + 5) / (n - 3) = 2) : n = 11 := by",
+        "proof": "rw [div_eq_iff] at h₁\n  linarith\n  exact sub_ne_zero.mpr h₀"
+    },
+    {
+        "name": "amc12a_2017_p2",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem amc12a_2017_p2 (x y : ℝ) (h₀ : x ≠ 0) (h₁ : y ≠ 0) (h₂ : x + y = 4 * (x * y)) :\n  1 / x + 1 / y = 4 := by",
+        "proof": "simp_all only [ne_eq, one_div]\n  field_simp\n  rw [add_comm]\n  rw [mul_comm]\n  exact h₂"
+    },
+    {
+        "name": "mathd_numbertheory_202",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_numbertheory_202 : (19 ^ 19 + 99 ^ 99) % 10 = 8 := by",
+        "proof": "apply Eq.refl"
+    },
+    {
+        "name": "mathd_algebra_10",
+        "statement": "import Mathlib\nimport Aesop\n\nset_option maxHeartbeats 0\n\nopen BigOperators Real Nat Topology Rat\n\ntheorem mathd_algebra_10 : abs ((120 : ℝ) / 100 * 30 - 130 / 100 * 20) = 10 := by",
+        "proof": "norm_num"
+    }
+]

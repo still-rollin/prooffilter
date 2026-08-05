@@ -1,19 +1,58 @@
 # ProofFilter
 
-A research prototype for filtering and validating Lean proofs,
-built on top of LeanDojo v2.
+A hybrid neural-symbolic filtering layer for LLM-driven theorem proving in Lean 4.
+ProofFilter sits between a tactic generator and the Lean kernel: a deterministic
+symbolic guard rejects malformed tactics in ~0.003 ms, a 2-layer dual-encoder
+(~4.5M params) scores the survivors against the proof state in ~4 ms, and a
+Confidence-Conditioned Pruning (CCP) policy decides how many candidates reach the kernel.
 
-## Structure
-- `generate_data.py` — dataset generation
-- `train_filter.py` — train proof filter
-- `validate_new.py` — evaluate on unseen theorems
-- `structural_data_lib/` — AST / structural features
-- `raid/` — proof search and mutation logic
+> **Reproducibility:** every number in the paper is mapped to the script that does (or
+> does not) produce it in [REPRODUCIBILITY.md](REPRODUCIBILITY.md). Scripts in
+> [deprecated_simulations/](deprecated_simulations/) print hard-coded results and must
+> not be cited.
+
+## Layout
+
+| Path | Contents |
+|------|----------|
+| `prooffilter/` | Core package: `fast_symbolic_filter.py`, `lightweight_dual_encoder.py`, cross-encoder, mini transformer |
+| `evals/` | Real experiments backing the paper (run with `python -m evals.<name>`) |
+| `training/` | Dual/cross-encoder training, APRIL hard-negative mining, V5→V9 finetuning |
+| `models/` | Trained checkpoints (V5 `massive_neural_filter.pth`, V9 `..._v9_elite.pth`) and vocabs |
+| `data/` | Mathlib/miniF2F datasets, GPT-4o audit log |
+| `deprecated_simulations/` | ⚠️ Scripts with hard-coded outputs — provenance only |
+| `legacy/` | Older prototypes, debug and one-off scripts (unmaintained) |
+| `paper/` | LaTeX sources and PDFs |
+| `plots/` | Figures + `plots/scripts/` generators |
+| `docs/` | Reports, including the earlier `HONEST_EVAL_REPORT.md` |
+| `logs/` | Training logs (e.g. 303k-pair run in `train.log`) |
+
+## Running the main experiments
+
+```bash
+source v2env/bin/activate            # torch, pandas; or pip install -r requirements.txt
+export PYTORCH_ENABLE_MPS_FALLBACK=1 # needed on Apple Silicon
+
+python -m evals.eval_fast_symbolic_large    # symbolic guard on 1,008 valid + 1,008 corrupted
+python -m evals.exp1_symbolic_only          # symbolic guard on miniF2F states
+python -m evals.eval_precise_tau            # dual-encoder τ sweep (τ=0.21…0.25)
+python -m evals.latency_benchmark_optimized # symbolic + neural latency
+python -m evals.prover_loop_final_audit     # beam-search survival, N=60 (baseline vs greedy vs CCP)
+python -m evals.exp3_efficiency_real        # search-volume trim + speedup
+python -m evals.exp5_kernel_call_savings    # kernel-call savings breakdown
+python -m evals.audit_v9_elite              # V5 vs V9 confidence-gap audit
+```
+
+Live GPT-4o + Lean audits (`evals/run_perfect_lean_audit.py` etc.) additionally need
+`OPENAI_API_KEY` in the environment and a Lean project with Mathlib on the path
+(`lake env lean` must work from the working directory).
 
 ## Requirements
-- Lean 4
-- Python 3.10+
-- LeanDojo v2
+
+Python 3.10+ (3.11 tested), PyTorch ≥2.1, pandas, numpy; `openai` for the live audits;
+Lean 4 + Mathlib for kernel-verified runs. See `requirements.txt`.
 
 ## Status
-Experimental / research code.
+
+Research prototype. Known limitations are listed at the end of
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md).

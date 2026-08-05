@@ -48,6 +48,13 @@ Live GPT-4o + Lean audits (`evals/run_perfect_lean_audit.py` etc.) additionally 
 
 ## Measured results (2026-08, seeded)
 
+**Kernel-verified** (real `lake env lean` + Mathlib, N=241 miniF2F statements,
+W=4 — `evals/kernel_verified_eval.py`): baseline 10.0% → symbolic-only 13.3% →
+V5+CCP 13.3% → **V9+CCP 16.2%** solve rate at identical kernel budget (1.62×);
+oracle ceiling of the candidate pool is 28.2%, of which V9+CCP recovers 57%
+vs 35% for baseline.
+
+
 Ground-truth path survival on the 67 proof-annotated miniF2F theorems
 (D=4, W=4, 1:30 SNR, 5 seeds — `evals/prover_loop_seeded.py`):
 

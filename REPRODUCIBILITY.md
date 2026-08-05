@@ -44,6 +44,35 @@ real effect of hard-negative training. But the magnitudes are well below Table 2
 79.9 / 74.0 / 20.1, and symbolic-only equals baseline under this noise model (the
 synthetic junk is syntactically well-formed, so only the neural stage can reject it).
 
+## Kernel-verified evaluation (`evals/kernel_verified_eval.py`, 2026-08-05)
+
+The proxy-metric gap is now closed: this experiment submits every selected candidate
+to the **real Lean 4 kernel** (`lake env lean`, Mathlib pinned, envs/algebra_subset).
+N=241 of the 244 miniF2F statements (3 fail to compile), W=4, seed 42, 30 candidates
+per theorem (8 plausible closers + 22 noise: hallucinated lemmas, malformed syntax,
+markdown fences). 2,294 unique attempts verified in 39 batches; verdicts cached in
+`logs/kernel_eval_state.json` (fully resumable/deterministic).
+
+| Config | Kernel-verified solve rate | Kernel calls/thm | Solves per 100 calls |
+|--------|---------------------------:|-----------------:|---------------------:|
+| Baseline (first-4) | 10.0% | 4.0 | 2.5 |
+| Symbolic-only | 13.3% | 4.0 | 3.3 |
+| V5 + CCP | 13.3% | 4.0 | 3.3 |
+| **V9 + CCP** | **16.2%** | 4.0 | **4.0** |
+
+Oracle ceiling: verifying all 8 plausible closers on every statement shows **28.2%**
+(68/241) of theorems are solvable from this candidate pool at all (top tactics:
+aesop 32, omega 30, nlinarith 27, ring_nf 27). V9+CCP thus recovers **57% of the
+achievable ceiling** within a 4-call budget vs 35% for the baseline.
+
+Reading: at an identical kernel budget, the full pipeline solves **1.62×** more
+theorems than vanilla selection, and the ordering (V9 > V5 = symbolic > baseline)
+matches the survival experiments. Note the honest contrast with the former fabricated
+Table 2 (1.7% → 20.1%, 11.8×): the real baseline is stronger than the fabricated one,
+and the real improvement is 1.62×, not 11.8×. With malformed candidates now present
+in the noise pool, the symbolic filter's contribution is visible (+3.3 pts over
+baseline), addressing the ablation concern from the survival protocol.
+
 ## Key caveats that apply across the board
 
 1. **"Solve rate" never involves the Lean kernel** in any runnable experiment except

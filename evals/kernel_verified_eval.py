@@ -1,0 +1,194 @@
+"""Kernel-in-the-loop evaluation on all 244 miniF2F statements (GitHub issue #2).
+
+Unlike the GT-survival experiments, every selected candidate here is submitted to
+the real Lean 4 kernel (`lake env lean` in envs/algebra_subset, Mathlib pinned):
+a theorem counts as SOLVED only if a selected tactic closes the goal.
+
+Protocol per theorem (seeded):
+  - 30 candidates: 8 plausible closers (nlinarith, norm_num, ...) + 22 noise
+    (hallucinated lemmas, malformed syntax, markdown fences, junk).
+  - Config selects <= W=4 candidates; each selected candidate = 1 kernel call.
+  - Configs: baseline (first-4), symbolic_only, ccp_v5, ccp_v9 (full pipeline).
+
+Efficiency: attempts are deduplicated globally and verified in batches of ~60
+`example` declarations per .lean file (Mathlib imports once per batch, ~30 s).
+Lean 4's parser recovers at each `example`, so pass/fail is attributed by line
+(verified: malformed candidates do not cascade into later lines).
+
+Usage:  PYTORCH_ENABLE_MPS_FALLBACK=1 python -m evals.kernel_verified_eval
+Progress/results are appended to logs/kernel_eval_state.json (resumable).
+"""
+import json
+import os
+import random
+import re
+import subprocess
+
+import pandas as pd
+import torch
+
+from prooffilter.fast_symbolic_filter import fast_symbolic_filter
+from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
+
+CSV_FILE = "data/lean_theorems_output (2).csv"
+VOCAB_FILE = "models/universal_vocab.json"
+MODELS = {"v5": "models/massive_neural_filter.pth", "v9": "models/massive_neural_filter_v9_elite.pth"}
+LEAN_PROJECT = "envs/algebra_subset"
+STATE_FILE = "logs/kernel_eval_state.json"
+SEED = 42
+BEAM_W = 4
+BATCH_SIZE = 60
+BATCH_TIMEOUT = 900
+
+device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+
+PLAUSIBLE = ["nlinarith", "norm_num", "ring_nf", "omega", "linarith", "simp", "positivity", "aesop"]
+NOISE = [
+    "apply fake_lemma_xyz", "rw [h_nonexistent_99]", "exact h_gone", "simp [h_fake]",
+    "rw [foo]]", "rw []", "simp simp simp", "```lean", "Next step should be: rw [h]",
+    "exact h$", "rw (hx", "left", "constructor", "exact " + "a " * 55,
+] + [f"junk_tactic_{i}" for i in range(8)]
+
+
+class Scorer:
+    def __init__(self, model_path, vocab):
+        self.encoder = DataEncoder(vocab)
+        self.model = LightweightFilterTransformer(len(vocab)).to(device)
+        self.model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
+        self.model.eval()
+
+    def score(self, state, cand):
+        ids, seg = self.encoder.encode(state, cand)
+        with torch.no_grad():
+            s = torch.sigmoid(self.model(ids.to(device), seg.to(device))).item()
+        goal = state.split(":")[-1]
+        gt = set(re.findall(r"\w+", goal.lower()))
+        tc = set(re.findall(r"\w+", cand.lower()))
+        rho = len(gt & tc) / len(tc) if tc else 0
+        return s * (1 + 0.5 * rho)
+
+
+def make_candidates(rng):
+    cands = PLAUSIBLE + NOISE + [f"junk_tactic_{rng.randint(100, 999)}" for _ in range(30 - len(PLAUSIBLE) - len(NOISE))]
+    cands = cands[:30]
+    rng.shuffle(cands)
+    return cands
+
+
+def select(stmt, cands, mode, scorers):
+    if mode == "baseline":
+        return cands[:BEAM_W]
+    passed = [c for c in cands if fast_symbolic_filter(stmt, c)[0]]
+    if mode == "symbolic_only":
+        return passed[:BEAM_W]
+    scorer = scorers["v5" if mode == "ccp_v5" else "v9"]
+    scored = sorted(((c, scorer.score(stmt, c)) for c in passed), key=lambda x: x[1], reverse=True)
+    if not scored:
+        return []
+    tau = 0.35 if scored[0][1] > 0.6 else 0.10
+    return [c for i, (c, s) in enumerate(scored) if i < BEAM_W or s > tau][:BEAM_W]
+
+
+def load_state():
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE) as f:
+            return json.load(f)
+    return {"verdicts": {}}  # key "idx|||tactic" -> true/false
+
+
+def save_state(state):
+    os.makedirs("logs", exist_ok=True)
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f)
+
+
+def run_batch(attempts):
+    """attempts: list of (key, statement, tactic). Returns {key: bool}."""
+    lines = ["import Mathlib", ""]
+    line_of = {}
+    for key, stmt, tac in attempts:
+        line_of[len(lines) + 1] = key
+        lines.append(f"example {stmt} := by {tac}")
+    path = os.path.join(LEAN_PROJECT, "kernel_batch.lean")
+    with open(path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    try:
+        r = subprocess.run(["lake", "env", "lean", "kernel_batch.lean"],
+                           cwd=LEAN_PROJECT, capture_output=True, text=True, timeout=BATCH_TIMEOUT)
+        out = r.stdout + r.stderr
+    except subprocess.TimeoutExpired:
+        return {key: False for key, _, _ in attempts}  # conservative: timeout batch = all fail
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+    failed_lines = {int(m) for m in re.findall(r"kernel_batch\.lean:(\d+):\d+: error", out)}
+    return {key: (ln not in failed_lines) for ln, key in line_of.items()}
+
+
+def main():
+    with open(VOCAB_FILE) as f:
+        vocab = json.load(f)
+    scorers = {v: Scorer(p, vocab) for v, p in MODELS.items()}
+    df = pd.read_csv(CSV_FILE)
+    statements = [str(s).strip() for s in df["Full_Statement"]]
+    print(f"Loaded {len(statements)} miniF2F statements")
+
+    # Phase 0: validate statements compile with `sorry` (exclude broken ones)
+    state = load_state()
+    verdicts = state["verdicts"]
+    val_attempts = [(f"VAL{i}", s, "sorry") for i, s in enumerate(statements) if f"VAL{i}" not in verdicts]
+    for i in range(0, len(val_attempts), BATCH_SIZE):
+        chunk = val_attempts[i:i + BATCH_SIZE]
+        print(f"[validate] batch {i // BATCH_SIZE + 1}/{-(-len(val_attempts) // BATCH_SIZE)}")
+        verdicts.update({k: v for k, v in run_batch(chunk).items()})
+        save_state(state)
+    # `sorry` emits a warning, not an error; a statement is valid if no *error* line.
+    valid_idx = [i for i in range(len(statements)) if verdicts.get(f"VAL{i}", False)]
+    print(f"Valid statements: {len(valid_idx)}/{len(statements)}")
+
+    # Phase 1: selection (cheap, local) for all configs
+    configs = ["baseline", "symbolic_only", "ccp_v5", "ccp_v9"]
+    selections = {}
+    rng_master = random.Random(SEED)
+    cand_sets = {i: make_candidates(random.Random(SEED * 1000 + i)) for i in valid_idx}
+    for mode in configs:
+        selections[mode] = {i: select(statements[i], cand_sets[i], mode, scorers) for i in valid_idx}
+        print(f"[select] {mode}: avg {sum(len(v) for v in selections[mode].values()) / len(valid_idx):.1f} kernel calls/thm")
+
+    # Phase 2: kernel-verify the union of all selected attempts (deduplicated)
+    todo = []
+    seen = set()
+    for mode in configs:
+        for i in valid_idx:
+            for tac in selections[mode][i]:
+                key = f"{i}|||{tac}"
+                if key not in verdicts and key not in seen:
+                    seen.add(key)
+                    todo.append((key, statements[i], tac))
+    print(f"[kernel] {len(todo)} unique attempts to verify")
+    for b in range(0, len(todo), BATCH_SIZE):
+        chunk = todo[b:b + BATCH_SIZE]
+        print(f"[kernel] batch {b // BATCH_SIZE + 1}/{-(-len(todo) // BATCH_SIZE)}")
+        verdicts.update(run_batch(chunk))
+        save_state(state)
+
+    # Phase 3: report
+    print("\n" + "=" * 74)
+    print(f"KERNEL-VERIFIED RESULTS (N={len(valid_idx)} miniF2F statements, W={BEAM_W}, seed={SEED})")
+    print("=" * 74)
+    print(f"{'config':<14} | {'solve rate':<11} | {'kernel calls/thm':<17} | solves per 100 calls")
+    for mode in configs:
+        solved = sum(
+            1 for i in valid_idx
+            if any(verdicts.get(f"{i}|||{t}", False) for t in selections[mode][i])
+        )
+        calls = sum(len(selections[mode][i]) for i in valid_idx)
+        sr = 100 * solved / len(valid_idx)
+        cpt = calls / len(valid_idx)
+        eff = 100 * solved / calls if calls else 0
+        print(f"{mode:<14} | {sr:6.1f}%     | {cpt:6.2f}            | {eff:6.1f}")
+    save_state(state)
+
+
+if __name__ == "__main__":
+    main()

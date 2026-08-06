@@ -59,16 +59,17 @@ Ground-truth path survival on 438 miniF2F theorems with DeepSeek-Prover-V2
 proofs as ground truth (D=4, W=4, 1:30 SNR realistic noise, 5 seeds —
 `evals/prover_loop_seeded.py`):
 
-| Config | Step-1 recovery | Depth-4 survival |
+| Config (hard noise incl. cross-theorem distractors) | Step-1 recovery | Depth-4 survival |
 |--------|----------------:|-----------------:|
-| Baseline (first-k) | 13.0 ± 1.2% | 0.3% |
-| Symbolic-only | 11.4% | 0.3% |
-| Neural greedy V9 (k=1) | 0.1% | 0.0% |
-| **ProofFilter V5+CCP** | **62.3%** | **30.4%** |
+| Baseline (first-k) | 13.5 ± 1.7% | 0.1% |
+| Symbolic-only | 12.9% | 0.3% |
+| Neural greedy V9 (k=1) | 0.0% | 0.0% |
+| **ProofFilter V5+CCP** | **56.0 ± 1.0%** | **21.5 ± 0.5%** |
 | ProofFilter V9+CCP ⚠️ | 1.8% | 0.2% |
 
-At 1:50 noise, V5+CCP sustains **18.8% survival at depth 8** (n=149) where
-vanilla collapses by depth 2. ⚠️ **V9 inversion finding**: the hard-negative
+At 1:50 hard noise, V5+CCP sustains **8.5% survival at depth 8** (n=149) where
+vanilla collapses by depth 2 (without cross-theorem distractors: 62.3%/30.4%,
+18.8% at depth 8). ⚠️ **V9 inversion finding**: the hard-negative
 fine-tune overfit to short tactics — on structured proof steps V9 scores
 ground truth (0.023) below hallucinations (0.336), while V5 stays healthy
 (1.008 vs 0.229). V9 wins only in the short-tactic kernel-verified regime.

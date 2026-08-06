@@ -118,7 +118,11 @@ the lexical-grounding prior plus the model's semantic edge keeps the ground trut
 in the beam even against plausible well-formed distractors. Hard-noise numbers are
 the paper's headline condition.
 
-Depth and width at N=438 (1:50 SNR, standard noise, 5 seeds, `evals/prover_loop_depth_width.py`; hard-noise rerun in progress):
+Depth and width at N=438, **hard noise** (1:50 SNR + cross-theorem distractors,
+5 seeds): V5+CCP survives **55.9 / 38.9 / 25.5 / 15.0 / 8.5%** at depths 1/2/4/6/8
+(baseline: 7.0 / 0.5 / 0 / 0 / 0). Width: V5+CCP 26.0% @ W=4 → 32.7% @ W≥8
+(near-invariant); baseline 15.8% only at W=32. Standard-noise numbers below for
+comparison (`evals/prover_loop_depth_width.py`, `HARD_NOISE=0`):
 
 | Config | d=1 (n=438) | d=2 (437) | d=4 (355) | d=6 (240) | d=8 (149) |
 |--------|------------:|----------:|----------:|----------:|----------:|

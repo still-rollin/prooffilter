@@ -26,7 +26,7 @@ from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, D
 
 VOCAB_FILE = "models/universal_vocab.json"
 MODELS = {"v5": "models/massive_neural_filter.pth", "v9": "models/massive_neural_filter_v9_elite.pth"}
-DATA_FILE = "backend/processed/minif2f_formatted.json"
+DATA_FILE = "data/minif2f_deepseek_proofs.json"  # 438 miniF2F theorems, DeepSeek-Prover-V2 proofs
 SEEDS = [0, 1, 2, 3, 4]
 BEAM_W = 4
 MAX_DEPTH = 4
@@ -54,8 +54,19 @@ class Scorer:
         return s * (1 + 0.5 * rho)
 
 
+MALFORMED = [
+    "rw [foo]]", "rw []", "simp simp simp", "```lean", "Next step should be: rw [h]",
+    "exact h$", "rw (hx", "exact " + "a " * 55,
+]
+HALLUCINATED = ["apply fake_lemma_xyz", "rw [h_nonexistent_99]", "exact h_gone", "simp [h_fake]"]
+
+
 def make_candidates(gt, rng):
-    noise = [f"rw [{gt}]", f"apply {gt}"] + [f"junk_tactic_{i}" for i in range(N_NOISE - 2)]
+    """Noise mix mirrors real generator failure modes: mutated GT, malformed
+    syntax (caught by the symbolic guard), hallucinated identifiers, and junk."""
+    n_junk = N_NOISE - 2 - len(MALFORMED) - len(HALLUCINATED)
+    noise = ([f"rw [{gt}]", f"apply {gt}"] + list(MALFORMED) + list(HALLUCINATED)
+             + [f"junk_tactic_{i}" for i in range(n_junk)])
     cands = [gt] + noise
     rng.shuffle(cands)
     return cands
@@ -81,7 +92,7 @@ def run_seed(theorems, mode, scorer, seed):
     step1 = surv4 = 0
     nodes = 0
     for thm in theorems:
-        steps = [s.strip() for s in thm["proof"].split("\n") if s.strip()]
+        steps = thm.get("steps") or [s.strip() for s in thm["proof"].split("\n") if s.strip()]
         if not steps:
             continue
         alive = True

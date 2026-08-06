@@ -100,10 +100,9 @@ Lean 4 + Mathlib for kernel-verified runs. See `requirements.txt`.
   V5 is the structured-proof scorer, V9 short-tactic only
 - ✅ Paper (`paper/cicm.tex`) rewritten around measured results; figures regenerated
 
-**In progress:**
-- 🔄 Hard-noise survival rerun (cross-theorem proof-step distractors — the control
-  test showed V5 partly discriminates "proof-like text" rather than semantics;
-  hard-noise numbers will replace the current Table 2 as the honest-hard condition)
+- ✅ **Hard-noise control passed**: with cross-theorem proof-step distractors
+  (the class real LLM generators emit), V5+CCP holds at 56.0% step-1 / 21.5%
+  survival@4 / 8.5% at depth 8 — the advantage is not an artifact of separable junk
 
 **Open roadmap** (GitHub issues):
 - [#4](../../issues/4) Statistically powered GPT-4o candidate audit (needs `OPENAI_API_KEY`)

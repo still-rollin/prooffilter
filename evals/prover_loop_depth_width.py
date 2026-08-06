@@ -21,7 +21,7 @@ from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
 
 VOCAB_FILE = "models/universal_vocab.json"
-MODEL_V9 = "models/massive_neural_filter_v9_elite.pth"
+MODELS = {"v5": "models/massive_neural_filter.pth", "v9": "models/massive_neural_filter_v9_elite.pth"}
 DATA_FILE = "data/minif2f_deepseek_proofs.json"  # 438 miniF2F theorems, DeepSeek-Prover-V2 proofs
 SEEDS = [0, 1, 2, 3, 4]
 N_NOISE = 50
@@ -40,7 +40,7 @@ class Scorer:
         self.model.eval()
 
     def score(self, state, cand):
-        key = (state, cand)
+        key = (id(self.model), state, cand)
         if key in _score_cache:
             return _score_cache[key]
         ids, seg = self.encoder.encode(state, cand)
@@ -71,10 +71,11 @@ def make_candidates(gt, rng):
     return cands
 
 
-def select(state, cands, mode, scorer, width):
+def select(state, cands, mode, scorers, width):
     if mode == "baseline":
         return cands[:width]
     passed = [c for c in cands if fast_symbolic_filter(state, c)[0]]
+    scorer = scorers["v5" if mode == "ccp_v5" else "v9"]
     scored = sorted(((c, scorer.score(state, c)) for c in passed), key=lambda x: x[1], reverse=True)
     if not scored:
         return []
@@ -82,7 +83,7 @@ def select(state, cands, mode, scorer, width):
     return [c for i, (c, s) in enumerate(scored) if i < 4 or s > tau][:width]
 
 
-def survival_profile(theorems, mode, scorer, seed, width, max_depth):
+def survival_profile(theorems, mode, scorers, seed, width, max_depth):
     """Returns dict depth -> (survivors, eligible)."""
     rng = random.Random(seed)
     surv = {d: 0 for d in DEPTHS if d <= max_depth}
@@ -93,7 +94,7 @@ def survival_profile(theorems, mode, scorer, seed, width, max_depth):
             continue
         alive_until = 0
         for d in range(min(max_depth, len(steps))):
-            sel = select(thm["statement"], make_candidates(steps[d], rng), mode, scorer, width)
+            sel = select(thm["statement"], make_candidates(steps[d], rng), mode, scorers, width)
             if steps[d] in sel:
                 alive_until = d + 1
             else:
@@ -114,17 +115,17 @@ def main():
     with open(VOCAB_FILE) as f:
         vocab = json.load(f)
     theorems = [t for t in json.load(open(DATA_FILE)) if t.get("proof", "").strip()]
-    scorer = Scorer(MODEL_V9, vocab)
+    scorers = {v: Scorer(pth, vocab) for v, pth in MODELS.items()}
     print(f"N={len(theorems)} theorems | 1:{N_NOISE} SNR | seeds={SEEDS}")
 
     print("\nPART A — survival by depth (W=4), % of theorems with >= d steps")
     header = " | ".join(f"d={d}" for d in DEPTHS)
     print(f"{'config':<10} | {header} | n per depth")
-    for mode in ["baseline", "ccp_v9"]:
+    for mode in ["baseline", "ccp_v5", "ccp_v9"]:
         rates = {d: [] for d in DEPTHS}
         ns = {}
         for seed in SEEDS:
-            surv, elig = survival_profile(theorems, mode, scorer, seed, width=4, max_depth=8)
+            surv, elig = survival_profile(theorems, mode, scorers, seed, width=4, max_depth=8)
             for d in DEPTHS:
                 rates[d].append(100 * surv[d] / elig[d] if elig[d] else 0.0)
                 ns[d] = elig[d]
@@ -133,16 +134,16 @@ def main():
 
     print("\nPART B — survival@4 vs beam width W (theorems with >=1 step, depth capped at 4)")
     print(f"{'config':<10} | " + " | ".join(f"W={w}" for w in WIDTHS))
-    for mode in ["baseline", "ccp_v9"]:
+    for mode in ["baseline", "ccp_v5", "ccp_v9"]:
         cells = []
         for w in WIDTHS:
             vals = []
             for seed in SEEDS:
-                surv, elig = survival_profile(theorems, mode, scorer, seed, width=w, max_depth=4)
+                surv, elig = survival_profile(theorems, mode, scorers, seed, width=w, max_depth=4)
                 vals.append(100 * surv[4] / elig[4] if elig[4] else 0.0)
             cells.append(mean_std(vals))
         print(f"{mode:<10} | " + " | ".join(cells))
-    print("\nNOTE: survival@4 in Part B is over theorems with >=4 steps (n=17).")
+    print("\nNOTE: survival@4 in Part B is over theorems with >=4 steps.")
 
 
 if __name__ == "__main__":

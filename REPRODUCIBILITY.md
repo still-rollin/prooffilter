@@ -73,6 +73,33 @@ and the real improvement is 1.62×, not 11.8×. With malformed candidates now pr
 in the noise pool, the symbolic filter's contribution is visible (+3.3 pts over
 baseline), addressing the ablation concern from the survival protocol.
 
+## N=438 expansion and the V9 inversion finding (2026-08-06)
+
+`data/minif2f_deepseek_proofs.json` expands the proof-annotated benchmark from 67 to
+**438 miniF2F theorems** using complete Lean 4 proofs released by DeepSeek-Prover-V2
+(216 overlap our 244-statement set; steps are structured, median 126 chars). The
+survival harnesses now also use a realistic noise mix (malformed + hallucinated +
+junk). Two major findings from the N=438 seeded run (1:30 SNR, W=4, 5 seeds):
+
+| Config | Step-1 recovery | Survival@4 |
+|--------|----------------:|-----------:|
+| Baseline | 13.0 ± 1.2% | 0.3% |
+| Symbolic-only | 11.4 ± 1.1% | 0.3% |
+| Greedy V9 (k=1) | 0.1% | 0.0% |
+| **V5 + CCP** | **62.3%** | **30.4%** |
+| V9 + CCP | 1.8% | 0.2% |
+
+1. **V9 inverts on realistic structured proofs.** Diagnostic (40-theorem sample):
+   V9 scores ground-truth DeepSeek steps at **0.023** — *below* junk (0.231) and
+   *below hallucinations (0.336)* — while V5 scores GT at 1.008 vs junk 0.229.
+   The APRIL hard-negative fine-tune overfit V9 to short single-line Mathlib-style
+   tactics; on long structured `have`-block steps it actively prefers hallucinations.
+   (Consistent with the kernel-verified eval, where candidates are short single
+   tactics and V9 > V5.) The paper's V9 narrative must be scoped accordingly.
+2. **The symbolic spam-guard rejects 22% of real structured steps** (749/807 of its
+   rejects are the 300-char/50-token length rule) — the "never blocks a valid
+   tactic" claim fails on realistic proofs and the guard needs a length-rule fix.
+
 ## Key caveats that apply across the board
 
 1. **"Solve rate" never involves the Lean kernel** in any runnable experiment except

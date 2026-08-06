@@ -62,10 +62,16 @@ MALFORMED = [
 HALLUCINATED = ["apply fake_lemma_xyz", "rw [h_nonexistent_99]", "exact h_gone", "simp [h_fake]"]
 
 
-def make_candidates(gt, rng):
-    n_junk = N_NOISE - 2 - len(MALFORMED) - len(HALLUCINATED)
+def make_candidates(gt, rng, distractor_pool=None):
+    cross = []
+    if distractor_pool:
+        while len(cross) < 4:
+            c = distractor_pool[rng.randrange(len(distractor_pool))]
+            if c != gt and c not in cross:
+                cross.append(c)
+    n_junk = N_NOISE - 2 - len(MALFORMED) - len(HALLUCINATED) - len(cross)
     noise = ([f"rw [{gt}]", f"apply {gt}"] + list(MALFORMED) + list(HALLUCINATED)
-             + [f"junk_tactic_{i}" for i in range(n_junk)])
+             + cross + [f"junk_tactic_{i}" for i in range(n_junk)])
     cands = [gt] + noise
     rng.shuffle(cands)
     return cands
@@ -83,7 +89,7 @@ def select(state, cands, mode, scorers, width):
     return [c for i, (c, s) in enumerate(scored) if i < 4 or s > tau][:width]
 
 
-def survival_profile(theorems, mode, scorers, seed, width, max_depth):
+def survival_profile(theorems, mode, scorers, seed, width, max_depth, pool=None):
     """Returns dict depth -> (survivors, eligible)."""
     rng = random.Random(seed)
     surv = {d: 0 for d in DEPTHS if d <= max_depth}
@@ -94,7 +100,7 @@ def survival_profile(theorems, mode, scorers, seed, width, max_depth):
             continue
         alive_until = 0
         for d in range(min(max_depth, len(steps))):
-            sel = select(thm["statement"], make_candidates(steps[d], rng), mode, scorers, width)
+            sel = select(thm["statement"], make_candidates(steps[d], rng, pool), mode, scorers, width)
             if steps[d] in sel:
                 alive_until = d + 1
             else:
@@ -116,7 +122,10 @@ def main():
         vocab = json.load(f)
     theorems = [t for t in json.load(open(DATA_FILE)) if t.get("proof", "").strip()]
     scorers = {v: Scorer(pth, vocab) for v, pth in MODELS.items()}
-    print(f"N={len(theorems)} theorems | 1:{N_NOISE} SNR | seeds={SEEDS}")
+    import os
+    hard = os.environ.get("HARD_NOISE", "1") == "1"
+    pool = [st for t in theorems for st in (t.get("steps") or t["proof"].split("\n"))] if hard else None
+    print(f"N={len(theorems)} theorems | 1:{N_NOISE} SNR | seeds={SEEDS} | hard_noise={hard}")
 
     print("\nPART A — survival by depth (W=4), % of theorems with >= d steps")
     header = " | ".join(f"d={d}" for d in DEPTHS)
@@ -125,7 +134,7 @@ def main():
         rates = {d: [] for d in DEPTHS}
         ns = {}
         for seed in SEEDS:
-            surv, elig = survival_profile(theorems, mode, scorers, seed, width=4, max_depth=8)
+            surv, elig = survival_profile(theorems, mode, scorers, seed, width=4, max_depth=8, pool=pool)
             for d in DEPTHS:
                 rates[d].append(100 * surv[d] / elig[d] if elig[d] else 0.0)
                 ns[d] = elig[d]
@@ -139,7 +148,7 @@ def main():
         for w in WIDTHS:
             vals = []
             for seed in SEEDS:
-                surv, elig = survival_profile(theorems, mode, scorers, seed, width=w, max_depth=4)
+                surv, elig = survival_profile(theorems, mode, scorers, seed, width=w, max_depth=4, pool=pool)
                 vals.append(100 * surv[4] / elig[4] if elig[4] else 0.0)
             cells.append(mean_std(vals))
         print(f"{mode:<10} | " + " | ".join(cells))

@@ -418,7 +418,7 @@ Crucially, \ProofFilter~is not a standalone tactic generation model. Instead, it
 In this section, we evaluate {\ProofFilter} on multiple operational dimensions: (i) Proof Search Success, measured by ground-truth path survival on the proof-annotated miniF2F subset; (ii) System-Level Efficiency, measured by candidate pruning and latency; and (iii) Robustness to varying search complexity and adversarial noise regimes.
 
 \subsection{Experimental Setup}
-Our survival benchmark consists of 438 miniF2F Olympiad theorems \cite{zheng2022minif2fcrosssystembenchmarkformal} paired with complete, kernel-checked Lean 4 proofs released by DeepSeek-Prover-V2 \cite{deepseekproverv2}, giving realistic multi-step structured ground truth (median step length 126 characters; 149 theorems have proofs of depth $\geq 8$). To simulate the high-noise environments typical of neural provers, we represent each proof step with a 1:30 signal-to-noise ratio: one ground-truth tactic buried in 30 noise candidates comprising mutated variants of the ground truth, malformed syntax (unbalanced brackets, markdown fences, degenerate repetition), hallucinated identifiers, and junk tokens. All evaluations use Beam Search ($D=4, W=4$)\cite{sutskever2014sequencesequencelearningneural}, averaged over 5 random seeds.
+Our survival benchmark consists of 438 miniF2F Olympiad theorems \cite{zheng2022minif2fcrosssystembenchmarkformal} paired with complete, kernel-checked Lean 4 proofs released by DeepSeek-Prover-V2 \cite{deepseekproverv2}, giving realistic multi-step structured ground truth (median step length 126 characters; 149 theorems have proofs of depth $\geq 8$). To simulate the high-noise environments typical of neural provers, we represent each proof step with a 1:30 signal-to-noise ratio: one ground-truth tactic buried in 30 noise candidates comprising mutated variants of the ground truth, malformed syntax (unbalanced brackets, markdown fences, degenerate repetition), hallucinated identifiers, junk tokens, and --- hardest of all --- \emph{real proof steps drawn from other theorems}: syntactically valid, semantically plausible, contextually wrong, which is precisely the distractor class LLM generators emit. All evaluations use Beam Search ($D=4, W=4$)\cite{sutskever2014sequencesequencelearningneural}, averaged over 5 random seeds.
 
 \paragraph{Metric.} Since candidates are synthetic, we do not invoke the Lean kernel during search. We instead report \emph{ground-truth path survival}: a theorem counts as recovered at depth $d$ if the annotated ground-truth tactic is retained by the selection policy at every step up to $d$. This is an upper-bound proxy for solve rate --- it measures whether the filter preserves the correct path, which is a necessary condition for any downstream solve.
 
@@ -436,10 +436,10 @@ The primary metric of success for {\ProofFilter} is ground-truth path survival. 
 \begin{tabular}{|l|c|c|c|}
 \hline
 System Mode & Step-1 Recovery & Depth-4 Survival & Kernel Calls/Thm \\ \hline
-Baseline (Vanilla) & 13.0\% $\pm$ 1.2 & 0.3\% $\pm$ 0.3 & 4.6 \\
-Symbolic-Only & 11.4\% $\pm$ 1.1 & 0.3\% $\pm$ 0.3 & 4.5 \\
-Neural Greedy (Fixed-$k{=}1$, V9) & 0.1\% & 0.0\% & 1.0 \\
-\textbf{\ProofFilter~(V5+CCP)} & \textbf{62.3\%} & \textbf{30.4\%} & 9.8 \\
+Baseline (Vanilla) & 13.5\% $\pm$ 1.7 & 0.1\% $\pm$ 0.1 & 4.6 \\
+Symbolic-Only & 12.9\% $\pm$ 2.4 & 0.3\% $\pm$ 0.2 & 4.6 \\
+Neural Greedy (Fixed-$k{=}1$, V9) & 0.0\% & 0.0\% & 1.0 \\
+\textbf{\ProofFilter~(V5+CCP)} & \textbf{56.0\% $\pm$ 1.0} & \textbf{21.5\% $\pm$ 0.5} & 8.9 \\
 \ProofFilter~(V9+CCP) & 1.8\% & 0.2\% & 4.1 \\ \hline
 \end{tabular}
 \caption{Ground-truth path survival on miniF2F with DeepSeek-Prover-V2 proofs as ground truth (N=438, Depth-4, Width-4, 1:30 SNR, 5 seeds).}
@@ -447,7 +447,7 @@ Neural Greedy (Fixed-$k{=}1$, V9) & 0.1\% & 0.0\% & 1.0 \\
 
 \end{table}
 
-\noindent Analysis: with the base V5 scorer, \ProofFilter~preserves the correct proof path to depth 4 for 30.4\% of theorems, where the vanilla baseline collapses to 0.3\%, and raises step-1 recovery from 13.0\% to 62.3\% (4.8$\times$). Two results in this table are diagnostic rather than celebratory. First, the greedy $k{=}1$ configuration collapses (0.1\%): without Rank-Safety, hallucinated candidates that occasionally outscore the ground truth are fatal, showing the adaptive policy is load-bearing. Second, the adversarially refined V9 scorer --- which outperforms V5 in the short-tactic kernel-verified regime (Section~\ref{sec:kernel}) --- \emph{inverts} on realistic structured proof steps, collapsing to 1.8\% step-1 recovery. We analyze this failure mode in Section~\ref{sec:v9inversion}.
+\noindent Analysis: with the base V5 scorer, \ProofFilter~preserves the correct proof path to depth 4 for 21.5\% of theorems, where the vanilla baseline collapses to 0.1\%, and raises step-1 recovery from 13.5\% to 56.0\% (4.1$\times$). Notably, these numbers hold under cross-theorem distractors; removing that hardest noise class raises V5+CCP to 62.3\%/30.4\%, so the pipeline's advantage is not an artifact of easily separable junk. Two results in this table are diagnostic rather than celebratory. First, the greedy $k{=}1$ configuration collapses (0.0\%): without Rank-Safety, plausible distractors that occasionally outscore the ground truth are fatal, showing the adaptive policy is load-bearing. Second, the adversarially refined V9 scorer --- which outperforms V5 in the short-tactic kernel-verified regime (Section~\ref{sec:kernel}) --- \emph{inverts} on realistic structured proof steps, collapsing to 1.8\% step-1 recovery. We analyze this failure mode in Section~\ref{sec:v9inversion}.
 
 \subsection{Kernel-Verified Evaluation (N=241)}
 \label{sec:kernel}

@@ -100,7 +100,25 @@ junk). Two major findings from the N=438 seeded run (1:30 SNR, W=4, 5 seeds):
    rejects are the 300-char/50-token length rule) — the "never blocks a valid
    tactic" claim fails on realistic proofs and the guard needs a length-rule fix.
 
-Depth and width at N=438 (1:50 SNR, 5 seeds, `evals/prover_loop_depth_width.py`):
+**Hard-noise control (2026-08-06).** A control test showed V5 scores wrong-theorem
+proof steps nearly as high as right-theorem ones (0.942 vs 1.024, 77% pairwise) —
+i.e., part of its signal is "proof-like text", not semantics. The harness therefore
+gained a hard-noise mode: 4 real proof steps from *other* theorems per round (the
+distractor class real LLM generators actually emit). Result — the V5 pipeline
+largely survives the harder test:
+
+| Config (hard noise) | Step-1 recovery | Survival@4 |
+|--------|----------------:|-----------:|
+| Baseline | 13.5 ± 1.7% | 0.1% |
+| **V5 + CCP** | **56.0 ± 1.0%** | **21.5 ± 0.5%** |
+| V9 + CCP | 1.8% | 0.2% |
+
+Degradation vs standard noise is modest (62.3→56.0 step-1, 30.4→21.5 survival@4):
+the lexical-grounding prior plus the model's semantic edge keeps the ground truth
+in the beam even against plausible well-formed distractors. Hard-noise numbers are
+the paper's headline condition.
+
+Depth and width at N=438 (1:50 SNR, standard noise, 5 seeds, `evals/prover_loop_depth_width.py`; hard-noise rerun in progress):
 
 | Config | d=1 (n=438) | d=2 (437) | d=4 (355) | d=6 (240) | d=8 (149) |
 |--------|------------:|----------:|----------:|----------:|----------:|

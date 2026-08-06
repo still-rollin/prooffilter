@@ -100,6 +100,18 @@ junk). Two major findings from the N=438 seeded run (1:30 SNR, W=4, 5 seeds):
    rejects are the 300-char/50-token length rule) — the "never blocks a valid
    tactic" claim fails on realistic proofs and the guard needs a length-rule fix.
 
+Depth and width at N=438 (1:50 SNR, 5 seeds, `evals/prover_loop_depth_width.py`):
+
+| Config | d=1 (n=438) | d=2 (437) | d=4 (355) | d=6 (240) | d=8 (149) |
+|--------|------------:|----------:|----------:|----------:|----------:|
+| Baseline | 6.9% | 0.8% | 0.1% | 0.0% | 0.0% |
+| **V5 + CCP** | **62.3%** | **46.5%** | **36.3%** | **26.2%** | **18.8%** |
+| V9 + CCP | 1.8% | 0.2% | 0.0% | 0.0% | 0.0% |
+
+Width sweep (survival@4): V5+CCP is width-invariant at 36.3% for W=4..32; baseline
+reaches 14.8% only at W=32 (~8× kernel cost). The deep-search story the paper
+originally claimed (survival to depth 8) is now real — with V5, not V9.
+
 ## Key caveats that apply across the board
 
 1. **"Solve rate" never involves the Lean kernel** in any runnable experiment except

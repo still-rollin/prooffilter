@@ -55,14 +55,23 @@ oracle ceiling of the candidate pool is 28.2%, of which V9+CCP recovers 57%
 vs 35% for baseline.
 
 
-Ground-truth path survival on the 67 proof-annotated miniF2F theorems
-(D=4, W=4, 1:30 SNR, 5 seeds — `evals/prover_loop_seeded.py`):
+Ground-truth path survival on 438 miniF2F theorems with DeepSeek-Prover-V2
+proofs as ground truth (D=4, W=4, 1:30 SNR realistic noise, 5 seeds —
+`evals/prover_loop_seeded.py`):
 
-| Config | Step-1 recovery | Depth-4 survival | Kernel calls/thm |
-|--------|----------------:|-----------------:|-----------------:|
-| Baseline (first-k) | 11.9 ± 5.6% | 5.4 ± 2.5% | 4.3 |
-| Neural greedy V9 (k=1) | 28.4% | 25.4% | 1.0 |
-| **ProofFilter V9+CCP** | **58.2%** | **38.8%** | 5.7 |
+| Config | Step-1 recovery | Depth-4 survival |
+|--------|----------------:|-----------------:|
+| Baseline (first-k) | 13.0 ± 1.2% | 0.3% |
+| Symbolic-only | 11.4% | 0.3% |
+| Neural greedy V9 (k=1) | 0.1% | 0.0% |
+| **ProofFilter V5+CCP** | **62.3%** | **30.4%** |
+| ProofFilter V9+CCP ⚠️ | 1.8% | 0.2% |
+
+At 1:50 noise, V5+CCP sustains **18.8% survival at depth 8** (n=149) where
+vanilla collapses by depth 2. ⚠️ **V9 inversion finding**: the hard-negative
+fine-tune overfit to short tactics — on structured proof steps V9 scores
+ground truth (0.023) below hallucinations (0.336), while V5 stays healthy
+(1.008 vs 0.229). V9 wins only in the short-tactic kernel-verified regime.
 
 Also measured: 74–79% search-volume pruning with a 3.35× effective speedup
 (`evals/exp3_efficiency_real.py`, `exp5`); dual-encoder 89.3% recall / 10.8%

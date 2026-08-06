@@ -50,13 +50,13 @@ def save(fig, name):
 
 
 def plot_survival_bars():
-    """Grouped bars: step-1 recovery and depth-4 survival (N=67, 1:30 SNR, 5 seeds)."""
-    systems = ["Baseline\n(Vanilla)", "Neural Greedy\n(V9, k=1)", "ProofFilter\n(V9+CCP)"]
-    colors = [C_BASE, C_GREEDY, C_PF]
-    step1 = [11.9, 28.4, 58.2]
-    step1_err = [5.6, 0, 0]
-    surv4 = [5.4, 25.4, 38.8]
-    surv4_err = [2.5, 0, 0]
+    """Grouped bars: step-1 recovery and depth-4 survival (N=438, DeepSeek proofs, 1:30 SNR, 5 seeds). V9 bar shows the inversion finding."""
+    systems = ["Baseline\n(Vanilla)", "ProofFilter\n(V5+CCP)", "ProofFilter\n(V9+CCP)"]
+    colors = [C_BASE, C_PF, C_GREEDY]
+    step1 = [13.0, 62.3, 1.8]
+    step1_err = [1.2, 0, 0]
+    surv4 = [0.3, 30.4, 0.2]
+    surv4_err = [0.3, 0, 0]
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     style_axes(ax)
@@ -83,19 +83,19 @@ def plot_survival_bars():
 
 
 def plot_depth_survival():
-    """Path survival vs depth at 1:50 SNR. n shrinks with depth (67/37/17)."""
-    depths = [1, 2, 4]
-    ns = [67, 37, 17]
-    base = [5.7, 0.0, 0.0]
-    base_err = [2.7, 0.0, 0.0]
-    pf = [58.2, 18.9, 23.5]
+    """Path survival vs depth at 1:50 SNR, N=438 (n shrinks with depth)."""
+    depths = [1, 2, 4, 6, 8]
+    ns = [438, 437, 355, 240, 149]
+    base = [6.9, 0.8, 0.1, 0.0, 0.0]
+    base_err = [1.0, 0.6, 0.1, 0.0, 0.0]
+    pf = [62.3, 46.5, 36.3, 26.2, 18.8]
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     style_axes(ax)
     ax.errorbar(depths, base, yerr=base_err, color=C_BASE, linestyle="--", linewidth=2,
                 marker="o", markersize=8, capsize=3, zorder=3, label="Vanilla")
     ax.plot(depths, pf, color=C_PF, linewidth=2, marker="s", markersize=8,
-            zorder=4, label="ProofFilter (V9+CCP)")
+            zorder=4, label="ProofFilter (V5+CCP)")
     for d, v in zip(depths, pf):
         ax.annotate(f"{v:.1f}%", xy=(d, v), xytext=(0, 9), textcoords="offset points",
                     ha="center", fontsize=10.5, fontweight="bold", color=C_PF)
@@ -109,30 +109,30 @@ def plot_depth_survival():
 
 
 def plot_beam_width():
-    """Survival@4 vs beam width at 1:50 SNR: ProofFilter is width-invariant."""
+    """Survival@4 vs beam width at 1:50 SNR, N=438: ProofFilter is width-invariant."""
     widths = [4, 8, 16, 32]
-    base = [0.0, 0.0, 2.4, 16.5]
-    base_err = [0.0, 0.0, 5.3, 10.5]
-    pf = [23.5, 23.5, 23.5, 23.5]
+    base = [0.1, 0.1, 1.0, 14.8]
+    base_err = [0.1, 0.1, 0.5, 1.7]
+    pf = [36.3, 36.3, 36.3, 36.3]
 
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     style_axes(ax)
     ax.errorbar(widths, base, yerr=base_err, color=C_BASE, linestyle="--", linewidth=2,
                 marker="o", markersize=8, capsize=3, zorder=3, label="Vanilla")
     ax.plot(widths, pf, color=C_PF, linewidth=2, marker="s", markersize=8,
-            zorder=4, label="ProofFilter (V9+CCP)")
+            zorder=4, label="ProofFilter (V5+CCP)")
     ax.annotate("width-invariant: CCP keeps the same\nhigh-scoring set at every W",
-                xy=(16, 23.5), xytext=(7, 32), fontsize=10, color=C_PF,
+                xy=(16, 36.3), xytext=(7, 42), fontsize=10, color=C_PF,
                 arrowprops=dict(arrowstyle="-", color=C_PF, lw=1))
-    ax.annotate("recovers only by keeping\n32/51 candidates (~8× kernel cost)",
-                xy=(32, 16.5), xytext=(15, 6), fontsize=10, color=C_BASE, ha="left",
+    ax.annotate("recovers only by keeping\n32/51 candidates (~8x kernel cost)",
+                xy=(32, 14.8), xytext=(15, 5), fontsize=10, color=C_BASE, ha="left",
                 arrowprops=dict(arrowstyle="-", color=C_BASE, lw=1))
     ax.set_xscale("log", base=2)
     ax.set_xticks(widths)
     ax.set_xticklabels([str(w) for w in widths])
     ax.set_xlabel("Beam width W")
     ax.set_ylabel("Depth-4 path survival (%)")
-    ax.set_ylim(-3, 45)
+    ax.set_ylim(-3, 52)
     ax.legend(loc="upper left")
     save(fig, "beam_width_measured")
 

@@ -86,7 +86,29 @@ Figures: `plots/*_measured.*`. Full claim-by-claim audit: [REPRODUCIBILITY.md](R
 Python 3.10+ (3.11 tested), PyTorch ≥2.1, pandas, numpy; `openai` for the live audits;
 Lean 4 + Mathlib for kernel-verified runs. See `requirements.txt`.
 
-## Status
+## Current status (2026-08-06)
 
-Research prototype. Known limitations are listed at the end of
-[REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+**Done and verified:**
+- ✅ Repo cleaned & audited — every reported number traces to a live script; all
+  hard-coded/simulated result scripts deleted (in git history only)
+- ✅ **Kernel-verified eval, N=241** ([#2](../../issues/2)): 10.0% → 16.2% solve rate
+  (1.62×) at equal kernel budget, real `lake env lean`; oracle ceiling 28.2%
+- ✅ **Benchmark expanded to N=438** ([#3](../../issues/3)) via DeepSeek-Prover-V2
+  released proofs; realistic noise model ([#5](../../issues/5))
+- ✅ **V9 inversion finding**: hard-negative fine-tune overfit to short tactics;
+  V5 is the structured-proof scorer, V9 short-tactic only
+- ✅ Paper (`paper/cicm.tex`) rewritten around measured results; figures regenerated
+
+**In progress:**
+- 🔄 Hard-noise survival rerun (cross-theorem proof-step distractors — the control
+  test showed V5 partly discriminates "proof-like text" rather than semantics;
+  hard-noise numbers will replace the current Table 2 as the honest-hard condition)
+
+**Open roadmap** (GitHub issues):
+- [#4](../../issues/4) Statistically powered GPT-4o candidate audit (needs `OPENAI_API_KEY`)
+- [#6](../../issues/6) Overleaf: compile rewritten `cicm.tex`, swap in `plots/*_measured.pdf`
+- [#7](../../issues/7) Delete `archive/` after paper finalization
+- [#8](../../issues/8) Fix symbolic guard length rule (rejects 22% of real structured steps)
+- [#9](../../issues/9) Retrain V9 with length-stratified hard negatives (fix the inversion)
+
+Known limitations are listed at the end of [REPRODUCIBILITY.md](REPRODUCIBILITY.md).

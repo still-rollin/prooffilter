@@ -61,12 +61,20 @@ MALFORMED = [
 HALLUCINATED = ["apply fake_lemma_xyz", "rw [h_nonexistent_99]", "exact h_gone", "simp [h_fake]"]
 
 
-def make_candidates(gt, rng):
+def make_candidates(gt, rng, distractor_pool=None):
     """Noise mix mirrors real generator failure modes: mutated GT, malformed
-    syntax (caught by the symbolic guard), hallucinated identifiers, and junk."""
-    n_junk = N_NOISE - 2 - len(MALFORMED) - len(HALLUCINATED)
+    syntax (caught by the symbolic guard), hallucinated identifiers, junk, and
+    -- hardest of all -- real proof steps from OTHER theorems (plausible,
+    well-formed, wrong context), which is what LLM generators actually emit."""
+    cross = []
+    if distractor_pool:
+        while len(cross) < 4:
+            c = distractor_pool[rng.randrange(len(distractor_pool))]
+            if c != gt and c not in cross:
+                cross.append(c)
+    n_junk = N_NOISE - 2 - len(MALFORMED) - len(HALLUCINATED) - len(cross)
     noise = ([f"rw [{gt}]", f"apply {gt}"] + list(MALFORMED) + list(HALLUCINATED)
-             + [f"junk_tactic_{i}" for i in range(n_junk)])
+             + cross + [f"junk_tactic_{i}" for i in range(n_junk)])
     cands = [gt] + noise
     rng.shuffle(cands)
     return cands
@@ -87,7 +95,7 @@ def select(state, cands, mode, scorer):
     return [c for i, (c, s) in enumerate(scored) if i < BEAM_W or s > tau][:BEAM_W]
 
 
-def run_seed(theorems, mode, scorer, seed):
+def run_seed(theorems, mode, scorer, seed, distractor_pool=None):
     rng = random.Random(seed)
     step1 = surv4 = 0
     nodes = 0
@@ -97,7 +105,7 @@ def run_seed(theorems, mode, scorer, seed):
             continue
         alive = True
         for d in range(min(MAX_DEPTH, len(steps))):
-            sel = select(thm["statement"], make_candidates(steps[d], rng), mode, scorer)
+            sel = select(thm["statement"], make_candidates(steps[d], rng, distractor_pool), mode, scorer)
             nodes += len(sel)
             ok = steps[d] in sel
             if d == 0 and ok:
@@ -115,7 +123,10 @@ def main():
     with open(VOCAB_FILE) as f:
         vocab = json.load(f)
     theorems = [t for t in json.load(open(DATA_FILE)) if t.get("proof", "").strip()]
-    print(f"Theorems: N={len(theorems)} | seeds={SEEDS} | W={BEAM_W} D={MAX_DEPTH} | 1:{N_NOISE} SNR")
+    import os
+    hard = os.environ.get("HARD_NOISE", "1") == "1"
+    pool = [st for t in theorems for st in (t.get("steps") or t["proof"].split("\n"))] if hard else None
+    print(f"Theorems: N={len(theorems)} | seeds={SEEDS} | W={BEAM_W} D={MAX_DEPTH} | 1:{N_NOISE} SNR | hard_noise={hard}")
     scorers = {v: Scorer(p, vocab) for v, p in MODELS.items()}
     configs = [("baseline", None), ("symbolic_only", None), ("greedy_v9", "v9"),
                ("ccp_v5", "v5"), ("ccp_v9", "v9")]
@@ -123,7 +134,7 @@ def main():
     print(f"\n{'config':<14} | {'step-1 recovery':<18} | {'survival@4':<18} | nodes/thm")
     print("-" * 72)
     for mode, mv in configs:
-        rows = [run_seed(theorems, mode, scorers.get(mv), s) for s in SEEDS]
+        rows = [run_seed(theorems, mode, scorers.get(mv), s, pool) for s in SEEDS]
         s1 = [r[0] for r in rows]; s4 = [r[1] for r in rows]; nd = [r[2] for r in rows]
         fmt = lambda xs: f"{statistics.mean(xs):5.1f} ± {statistics.stdev(xs):4.1f}"
         print(f"{mode:<14} | {fmt(s1):<18} | {fmt(s4):<18} | {statistics.mean(nd):.1f}")

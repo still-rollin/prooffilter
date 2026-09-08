@@ -85,7 +85,12 @@ def select(state, cands, mode, scorers, width):
     scored = sorted(((c, scorer.score(state, c)) for c in passed), key=lambda x: x[1], reverse=True)
     if not scored:
         return []
-    tau = 0.35 if scored[0][1] > 0.6 else 0.10
+    # Gap-Conditioned Pruning (see evals/kernel_verified_eval.py for rationale):
+    # interpolate tau between the old exploration/exploitation bounds using the
+    # normalized rank-1/rank-2 score gap, instead of a hard cutoff on raw S_max.
+    TAU_LOW, TAU_HIGH, GAP_SCALE = 0.10, 0.35, 0.3
+    gap = scored[0][1] - (scored[1][1] if len(scored) > 1 else scored[0][1])
+    tau = TAU_LOW + (TAU_HIGH - TAU_LOW) * min(gap / GAP_SCALE, 1.0)
     return [c for i, (c, s) in enumerate(scored) if i < 4 or s > tau][:width]
 
 

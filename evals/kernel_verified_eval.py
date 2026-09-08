@@ -75,6 +75,16 @@ def make_candidates(rng):
     return cands
 
 
+# Gap-Conditioned Pruning: interpolate between the old exploration/exploitation
+# bounds using the NORMALIZED score gap between rank-1 and rank-2, rather than
+# a hard cutoff on the raw top score. A large gap (clear winner) pushes tau
+# toward TAU_HIGH (tight); a small gap (bunched, unreliable ranking) pushes it
+# toward TAU_LOW (wide). GAP_SCALE=0.3 is the gap above which we treat the
+# ranking as fully confident (matches the ~0.3-0.8 gaps seen between ground
+# truth and noise in the V5 scoring diagnostics of Sec. 3.7).
+TAU_LOW, TAU_HIGH, GAP_SCALE = 0.10, 0.35, 0.3
+
+
 def select(stmt, cands, mode, scorers):
     if mode == "baseline":
         return cands[:BEAM_W]
@@ -85,7 +95,8 @@ def select(stmt, cands, mode, scorers):
     scored = sorted(((c, scorer.score(stmt, c)) for c in passed), key=lambda x: x[1], reverse=True)
     if not scored:
         return []
-    tau = 0.35 if scored[0][1] > 0.6 else 0.10
+    gap = scored[0][1] - (scored[1][1] if len(scored) > 1 else scored[0][1])
+    tau = TAU_LOW + (TAU_HIGH - TAU_LOW) * min(gap / GAP_SCALE, 1.0)
     return [c for i, (c, s) in enumerate(scored) if i < BEAM_W or s > tau][:BEAM_W]
 
 

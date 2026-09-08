@@ -40,20 +40,80 @@ def parse_state(state_str: str) -> Tuple[Dict[str, str], str]:
     
     return context, goal
 
+def strip_markdown_and_boilerplate(tactic_str: str) -> str:
+    """Real LLM output is almost always ```lean ... ``` fenced, and often wraps
+    the actual tactic in a full import/example/:=/by scaffold rather than
+    emitting a bare tactic. Without this, the fence token becomes the "first
+    word" the rest of the filter inspects, and every downstream check silently
+    no-ops on garbage instead of the real tactic."""
+    s = tactic_str.strip()
+    if s.startswith("```"):
+        s = re.sub(r'^```\w*\n?', '', s)
+        s = re.sub(r'\n?```\s*$', '', s)
+        s = s.strip()
+    # Single-backtick inline-code wrapping (`tactic`), a distinct real pattern
+    # from smaller/instruct models that never emits a triple-fence.
+    if len(s) > 1 and s.startswith("`") and s.endswith("`") and s.count("`") == 2:
+        s = s[1:-1].strip()
+    lines = [l for l in s.split('\n') if not l.strip().startswith('import ')]
+    s = '\n'.join(lines).strip()
+    # Only strip a "declaration := by" prefix (example/theorem/lemma ... := by),
+    # which marks a full-file wrapper around the real tactic. Do NOT match on
+    # `have ... := by`: a standalone `have h : ... := by` is itself a complete,
+    # valid tactic step (common in real structured proofs), not boilerplate.
+    m = re.search(r'\b(?:example|theorem|lemma)\b.*?:=\s*by\b', s, re.DOTALL)
+    if m:
+        s = s[m.end():].strip()
+    # LLMs asked to complete "... := by" frequently answer starting with a
+    # redundant leading "by" (echoing the prompt's own "by"). Left in place,
+    # "by" becomes the first token every downstream check inspects instead of
+    # the real tactic -- the same silent no-op failure mode as the fence case.
+    s = re.sub(r'^by\b\s*', '', s).strip()
+    return s
+
+
 def fast_symbolic_filter(state_str: str, tactic_str: str) -> Tuple[bool, str]:
     """
     Returns (True, "Reason") if tactic survives.
     Returns (False, "Reason") if tactic is definitely invalid.
     """
+    tactic_str = strip_markdown_and_boilerplate(tactic_str)
+    if not tactic_str:
+        return False, "empty_after_extraction"
+
+    # === LEAN 3 SYNTAX LEAKAGE (real LLM outputs frequently regress to Lean 3) ===
+
+    # rw/erw/rewrite mandate a bracketed lemma list in Lean 4; bare `rw h` is a
+    # Lean 3ism and is a guaranteed kernel syntax error.
+    if re.search(r'\b(rw|erw|rewrite)\s+(?!\[)\S', tactic_str):
+        return False, "lean3_syntax: rw/erw/rewrite requires a bracketed argument list"
+
+    # Trailing comma after a tactic (Lean 3 used commas to sequence tactics).
+    if tactic_str.rstrip().endswith(','):
+        return False, "lean3_syntax: trailing comma (Lean 3 tactic-block style)"
+
+    # `calc` chains using `...` continuation and `:` instead of `:=` are Lean 3 only.
+    if re.search(r'\.\.\.\s*=', tactic_str):
+        return False, "lean3_syntax: '...' calc continuation is not valid Lean 4"
+
     # === NEW SYNTACTIC SAFEGUARDS ===
-    
+
     # Rule 5: Empty Brackets / Broken Arguments
     if "[]" in tactic_str or "()" in tactic_str or "{}" in tactic_str:
         return False, "syntax_error: empty brackets [] or ()"
         
-    # Rule 9: Max Length / Token Guard
-    if len(tactic_str) > 300 or len(tactic_str.split()) > 50:
-        return False, "spam_guard: tactic exceeds maximum allowed length"
+    # Rule 9: Degenerate Repetition Guard
+    # A flat length/token-count cap rejects genuine long structured proofs (real
+    # multi-`have` chains legitimately run past 1000 chars). What actually marks
+    # spam/hallucinated filler (e.g. "exact a a a a ...") is that most tokens are
+    # the exact same repeated token, not that the candidate is merely long.
+    spam_tokens = tactic_str.split()
+    if len(spam_tokens) > 8:
+        most_common = max(spam_tokens.count(t) for t in set(spam_tokens))
+        if most_common / len(spam_tokens) > 0.5:
+            return False, "spam_guard: degenerate token repetition"
+    if len(tactic_str) > 2000:
+        return False, "spam_guard: tactic exceeds sane length cap"
         
     # Rule 10: Parentheses Balance Check
     if tactic_str.count('(') != tactic_str.count(')') or \
@@ -97,7 +157,6 @@ def fast_symbolic_filter(state_str: str, tactic_str: str) -> Tuple[bool, str]:
     if fw in ctx_tactics:
         for hyp in hyp_args:
             if hyp not in ctx:
-                import re
                 # Only flag as hallucination if it strictly looks like a local hypothesis name (h1, h2, h_fake)
                 if re.match(r'^h\d+$', hyp) or hyp.startswith('h_') or hyp in ['hx', 'hy', 'hz', 'hp', 'hq']:
                     return False, f"hallucination: {hyp} not found in state"

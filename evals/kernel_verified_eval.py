@@ -107,8 +107,18 @@ def run_batch(attempts):
     lines = ["import Mathlib", ""]
     line_of = {}
     for key, stmt, tac in attempts:
-        line_of[len(lines) + 1] = key
-        lines.append(f"example {stmt} := by {tac}")
+        entry = f"example {stmt} := by {tac}"
+        # A candidate's own tactic text can itself contain newlines (real LLM
+        # output frequently does, e.g. multi-line `have` blocks). If we only
+        # record the entry's FIRST line, every later candidate's line number
+        # silently shifts by however many extra lines this one added, and
+        # Lean's error attribution for all subsequent entries in the batch
+        # becomes wrong. Track every physical line this entry occupies.
+        entry_lines = entry.split("\n")
+        start = len(lines) + 1
+        for offset in range(len(entry_lines)):
+            line_of[start + offset] = key
+        lines.extend(entry_lines)
     path = os.path.join(LEAN_PROJECT, "kernel_batch.lean")
     with open(path, "w") as f:
         f.write("\n".join(lines) + "\n")
@@ -121,8 +131,20 @@ def run_batch(attempts):
     finally:
         if os.path.exists(path):
             os.remove(path)
-    failed_lines = {int(m) for m in re.findall(r"kernel_batch\.lean:(\d+):\d+: error", out)}
-    return {key: (ln not in failed_lines) for ln, key in line_of.items()}
+    # `sorry` is a WARNING, not an error (exit code 0, no "error" token) --
+    # a candidate that bails out with `sorry` on an unproved (or even false)
+    # goal must not be counted as solving it. Real generators use `sorry`
+    # routinely as an honest "I couldn't finish this" marker; without this,
+    # every such candidate would be silently credited as a solve.
+    failed_lines = {
+        int(m) for m in re.findall(
+            r"kernel_batch\.lean:(\d+):\d+: (?:error|warning: declaration uses 'sorry')", out
+        )
+    }
+    # A candidate spans one or more physical lines; it fails if an error (or
+    # a sorry-warning) was reported on ANY of them.
+    failed_keys = {line_of[ln] for ln in failed_lines if ln in line_of}
+    return {key: (key not in failed_keys) for key, _, _ in attempts}
 
 
 def main():

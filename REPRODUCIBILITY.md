@@ -221,7 +221,7 @@ change is a no-op at these widths' floor and only reshapes the widen-beyond-W=4 
 
 ## Paper rewrite (2026-09, current)
 
-`paper/cicm_5page.tex` (finalized) and `paper/cicm_6page.tex` (fuller draft) replace the
+`paper/short_paper.tex` (finalized) and `paper/cicm_6page.tex` (fuller draft) replace the
 original `paper/cicm.tex`, which is deleted: it was broken on its own terms (a figure
 referencing a `diagram_image.png` never checked in, and a `\bibliography{samplepaper}`
 pointing at a `.bib` file that doesn't exist anywhere in this repo's history), and its

@@ -89,7 +89,7 @@ At 1:50 noise with the gap-conditioned CCP threshold, V5+CCP gains sharply
 from one beam-width widening step (47.4%→76.6%, W=4→W=8) and is invariant
 beyond that (`evals/prover_loop_depth_width.py`).
 Figures: `plots/*_measured.*`. Full claim-by-claim audit: [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
-Papers: [`paper/cicm_5page.tex`](paper/cicm_5page.tex) (finalized, 5-page) and
+Papers: [`paper/short_paper.tex`](paper/short_paper.tex) (finalized, 5-page) and
 [`paper/cicm_6page.tex`](paper/cicm_6page.tex) (fuller 6-7 page draft), both
 compiled against these numbers.
 
@@ -124,7 +124,7 @@ Lean 4 + Mathlib for kernel-verified runs. See `requirements.txt`.
   fine-tuned on hard negatives mined directly from the DeepSeek target
   distribution, beats V5 in both the short-tactic and long-structured-proof
   regimes and is now the default scorer
-- ✅ Papers (`paper/cicm_5page.tex`, `paper/cicm_6page.tex`) rewritten around
+- ✅ Papers (`paper/short_paper.tex`, `paper/cicm_6page.tex`) rewritten around
   current measured results, including three reviewer-style critiques from an
   internal review pass (Table 2 confidence interval, selection-accuracy
   framing for the kernel-verified claim, and the V5-vs-V9 resolution above)

@@ -134,35 +134,109 @@ Width sweep (survival@4): V5+CCP is width-invariant at 36.3% for W=4..32; baseli
 reaches 14.8% only at W=32 (~8× kernel cost). The deep-search story the paper
 originally claimed (survival to depth 8) is now real — with V5, not V9.
 
+## Symbolic filter, kernel-harness, CCP, and V9 fixes (2026-09)
+
+A later session, prompted by testing the pipeline against real (non-hand-crafted) LLM
+output for the first time, found and fixed several issues that the numbers above predate:
+
+1. **Symbolic filter hardened** (`prooffilter/fast_symbolic_filter.py`) against patterns
+   real generators actually produce but the hand-crafted 1,008-pair test set didn't
+   cover: markdown code fences, single-backtick wrapping, echoed "by", and Lean 3 syntax
+   leakage (bracket-less `rw`/`erw`/`rewrite`, trailing commas). The flat length/token
+   spam cutoff was replaced with a degenerate-repetition-ratio check so long *structured*
+   proofs are no longer penalized for length alone. Net effect: false-positive rate on
+   4,001 real valid tactics 9.2%→3.5%; 1,008-pair set 95.3%/71.8%→98.5%/74.8%; no
+   regression on the miniF2F-only set (100.0%/77.8% unchanged).
+2. **Two silent-corruption bugs fixed in `evals/kernel_verified_eval.py`'s `run_batch`**:
+   (a) a candidate containing an embedded newline (routine in real multi-line output)
+   silently shifted the line-number attribution of every *later* candidate in the same
+   kernel batch, corrupting their pass/fail verdicts; (b) `sorry` only emits a Lean
+   *warning*, not an error (exit code 0), so any candidate bailing out with `sorry` — a
+   common honest-failure pattern from real generators — was being credited as a solve.
+   Both were latent since the harness had only ever seen hand-crafted, single-line,
+   non-`sorry` candidates until real model output was tested.
+3. **CCP redesigned**: the static `tau = 0.35 if S_max > 0.6 else 0.10` cutoff conflated
+   how high the top score is with how reliable the ranking around it is. It's replaced
+   by a threshold that interpolates between the same two bounds using the *normalized
+   gap* between the top two candidates' scores — tight when there's a clear winner, wide
+   when scores are bunched. Provably a no-op at the paper's headline beam width (W=4,
+   since Rank-Safety's top-4 already saturates the budget); its effect is visible once
+   W>4 (the beam-width sweep).
+4. **Table 2 (N=241 kernel-verified) given a real confidence interval**
+   (`evals/kernel_verified_eval_multiseed.py`, 5 seeds) — it previously ran a single
+   hardcoded `SEED=42` with no variance estimate, a real gap given the headline gaps are
+   only 7-15 theorems out of 241. Cheap by construction (the 30-candidate pool per
+   theorem is fixed; only shuffle order changes across seeds, so kernel verdicts are
+   fully cached): baseline 10.0±1.0%, symbolic-only 13.9±0.9%, V5+CCP 13.6±0.3%,
+   V9\_orig+CCP 16.3±0.2%, V9-v4+CCP 16.8±0.5% — confirms the 1.6×-ish gain is stable,
+   not a single-seed artifact.
+5. **V9 inversion diagnosed to root cause and fixed.** The V9-inversion numbers above
+   (1.8% vs V5's 56.0-62.3%) were real but left as an open failure. This session traced
+   it to two compounding causes and closed the gap:
+   - *Length confound* in `training/mine_hard_negatives.py`: positives were the (often
+     multi-line) remainder of a correct proof after the first `by`, negatives were
+     always the single line at the error, so the contrastive objective could separate
+     on length alone. `training/mine_hard_negatives_v2.py` fixes this via `difflib`
+     sequence alignment to extract true minimal (correct, incorrect) line-level
+     replacements. Retraining on this (`training/finetune_v9_v2.py` →
+     `massive_neural_filter_v9_v2.pth`) raises step-1 recovery from 2.3% to only
+     22.6% — real, but far short of V5, showing length wasn't the whole story.
+   - *Domain shift*: APRIL's negatives are Mathlib-native; V9 never saw DeepSeek-style
+     long structured steps during fine-tuning. `training/mine_hard_negatives_v3.py`
+     mines hard negatives directly from the target distribution (real DeepSeek proof
+     steps paired with real steps borrowed cross-theorem — the same distractor pattern
+     the survival benchmark stresses), scored against V5; fine-tuning from V5
+     (`finetune_v9_v3.py` → `massive_neural_filter_v9_v3.pth`) lifts step-1 recovery
+     to 47.4%. `mine_hard_negatives_v4.py` scales this to 4,943 triplets scored against
+     V9-v2 (targeting its remaining blind spots), and `finetune_v9_v4.py` fine-tunes
+     from the V9-v2 checkpoint (compounding both fixes) into **V9-v4**
+     (`massive_neural_filter_v9_v4.pth`), which reaches 88.3%/57.5% step-1/depth-4 on
+     N=438 (`evals/eval_v9_v3_survival.py`, which despite its name also evaluates
+     v9_v2/v9_v3/v9_v4) — beating V5 (83.9%/39.5%) — while also improving on
+     V9\_orig's short-tactic kernel-verified rate (16.8% vs 16.3%). V9-v4 is a strict
+     improvement over V5 in both regimes tested and is now the default scorer.
+
+Updated N=438 hard-noise headline with these fixes in place (`evals/prover_loop_seeded.py`,
+5 seeds): baseline 13.5±1.7%/0.1±0.1%, symbolic-only 19.1±2.7%/0.7±0.3%, V5+CCP
+83.9±0.6%/39.5±1.1%, **V9-v4+CCP 88.3±0.6%/57.5±0.8%**. Depth-8 survival at 1:50 SNR rose
+from 8.5% to 22.1% (V5+CCP); beam-width W=4→W=8 gain rose from 26.0%→32.7% to
+47.4%→76.6%, both entirely attributable to the symbolic-filter fix (the CCP formula
+change is a no-op at these widths' floor and only reshapes the widen-beyond-W=4 margin).
+
 ## Key caveats that apply across the board
 
 1. **"Solve rate" never involves the Lean kernel** in any runnable experiment except
+   `evals/kernel_verified_eval.py` / `_multiseed.py` (N=241, real `lake env lean`) and
    `evals/run_perfect_lean_audit.py` (N=5). Everywhere else, "solved" means the
-   ground-truth tactic survived filtering into the beam at every depth.
-2. **Noise is synthetic** (`junk_tactic_{i}` strings, template mutations), which is much
-   easier to filter than real LLM-generated distractors.
-3. **No random seeds** in the prover-loop and V9 audits → run-to-run variance of several
-   percentage points (baseline varied 1.7%→10.0% across two runs).
+   ground-truth tactic survived filtering into the beam at every depth — a proxy, not a
+   kernel-verified solve.
+2. **Survival-benchmark noise is still synthetic** (mutated ground truth, template
+   junk, plus real cross-theorem distractors as the hardest class) — closer to real
+   LLM output than early drafts, but not real generator output end-to-end.
+3. **Kernel-verified Table 2 now has 5-seed confidence intervals**; the N=438 survival
+   tables have had 5 seeds since 2026-08-05. No experiment behind either paper is
+   currently single-seed.
 4. The repo's own earlier `docs/HONEST_EVAL_REPORT.md` (11M-param model era) concluded
    "weak but real signal — needs more training before paper submission."
 
-## Paper rewrite (2026-08-05)
+## Paper rewrite (2026-09, current)
 
-`paper/cicm.tex` has been rewritten against the verified numbers: abstract/intro headline
-is now 7.2× depth-4 GT-survival on N=67 (with the metric defined explicitly as a proxy);
-Tables 2, 3, and 5 carry the seeded measurements; Table 1 carries the re-measured
-head-to-head; the 3,400-candidate audit, 34.1% width claim, 2.4× drift factor, 100%
-policy-block, and depth-6/8 tail were removed or replaced with measured results; a
-Limitations section now states the proxy-metric, N=67, and synthetic-noise caveats.
-The tex compiles on Overleaf-style setups only (llncs.cls and the .bib are not in-repo).
+`paper/cicm_5page.tex` (finalized) and `paper/cicm_6page.tex` (fuller draft) replace the
+original `paper/cicm.tex`, which is deleted: it was broken on its own terms (a figure
+referencing a `diagram_image.png` never checked in, and a `\bibliography{samplepaper}`
+pointing at a `.bib` file that doesn't exist anywhere in this repo's history), and its
+V9-inversion section claimed V9 "learned to penalize length," a causal story this
+session's investigation replaced with the length-confound + domain-shift diagnosis above.
+Both current papers compile standalone against `paper/cicm_6page.bib` (every citation
+checked against the actual paper it cites) and carry the fully re-verified numbers from
+this document, including the V9-v4 resolution and the multi-seed Table 2.
 
-## What it would take to make the paper fully faithful
+## What it would take to make the paper fully faithful (resolved)
 
-- ~~Extend the prover loop to a seeded full-set run~~ **done** — `evals/prover_loop_seeded.py`,
-  results above. Note N=244 with ground-truth proofs does not exist in this repo (statements
-  only); either restate the benchmark as N=67, obtain proofs for the rest, or wire the loop
-  to `lake env lean` so all 244 statements can be attempted for real solves.
-- Drop or re-measure Table 3 (depth-8 survival), the W=32 sweep, the 3,400-candidate audit,
-  and the 2.4×/100% policy claims, none of which have real backing.
-- Fix §3.2 to attribute 100%/77.8% to the miniF2F subset, or report 95.3%/69.5% for the
-  1,008-pair set it currently cites.
+Every item this section used to track is now resolved: the prover loop runs seeded
+(5 seeds) over the full N=438 DeepSeek-proof benchmark with real solves gated by the
+Lean kernel for the N=241 kernel-verified table; depth-8 survival and the beam-width
+sweep are measured, not fabricated; and the symbolic-filter numbers correctly cite the
+1,008-pair set (98.5%/74.8%) separately from the miniF2F-only subset (100%/77.8%). The
+remaining open item is scaling the live-generator audit (roadmap issue #4 in the
+top-level README) — everything else a reviewer would ask to re-run, they can.

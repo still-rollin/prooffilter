@@ -1,1 +1,0 @@
-import Lake\nopen Lake DSL\npackage structural_data_lib { }\n@[default_target]\nlean_lib Theorems { }

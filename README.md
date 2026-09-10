@@ -19,11 +19,11 @@ Confidence-Conditioned Pruning (CCP) policy decides how many candidates reach th
 | `training/` | Dual/cross-encoder training, APRIL hard-negative mining, V5→V9 finetuning |
 | `models/` | Trained checkpoints (V5 `massive_neural_filter.pth`, V9 `..._v9_elite.pth`) and vocabs |
 | `data/` | Mathlib/miniF2F datasets, GPT-4o audit log |
-| `legacy/` | Older prototypes, debug and one-off scripts (unmaintained) |
+| `datasets/` | APRIL and DeepSeek cross-theorem hard-negative training triplets |
 | `paper/` | LaTeX sources for the finalized papers |
 | `plots/` | Figures + `plots/scripts/` generators |
-| `docs/` | Reports, including the earlier `HONEST_EVAL_REPORT.md` |
-| `logs/` | Training logs (e.g. 303k-pair run in `train.log`) |
+| `docs/` | `HONEST_EVAL_REPORT.md`, an early honest self-assessment kept for context |
+| `logs/` | Training logs (e.g. 303k-pair run in `train.log`), `kernel_eval_state.json` |
 
 ## Running the main experiments
 

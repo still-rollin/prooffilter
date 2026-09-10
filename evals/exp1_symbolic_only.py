@@ -59,7 +59,7 @@ def ablate_symbolic_filter():
     print(f"✅ Total Proofs Sampled: {total}")
     print(f"🛡️ Symbolic Recall (Safe Path Survival): {recall:.1f}%")
     print(f"✂️ Symbolic Noise Kill Rate: {kill_rate:.1f}%")
-    print(f"📊 Verdict: Symbolic Filter is a 'Safety-First' Pruner (90%+ Recall, 20%+ Pruning).")
+    print(f"📊 Verdict: Symbolic Filter is a 'Safety-First' Pruner ({recall:.1f}% Recall, {kill_rate:.1f}% Pruning).")
 
 if __name__ == "__main__":
     ablate_symbolic_filter()

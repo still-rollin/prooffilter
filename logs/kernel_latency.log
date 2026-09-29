@@ -1,0 +1,17 @@
+[warm-up] running one batch (discarded)...
+[batch 1/4] 7.4s  (123 ms/candidate)
+[batch 2/4] 18.0s  (300 ms/candidate)
+[batch 3/4] 6.4s  (107 ms/candidate)
+[batch 4/4] 6.6s  (109 ms/candidate)
+
+Amortised kernel cost: 160 ms/candidate (0.16s) over 240 attempts
+[cold] timing 3 single-example invocations...
+Cold single-example `lake env lean`: ['5.4s', '3.8s', '3.5s'] (import overhead, unamortised)
+(stage ablation not found; using paper figure 4.93 ms/candidate)
+
+Wall-clock implication (per theorem, 30 candidates -> 4 selected):
+  baseline (no filter): 4.8s
+  filtered:             0.8s
+  speedup:              6.09x
+
+Wrote logs/kernel_latency.json

@@ -1,0 +1,37 @@
+Loaded 1500 Correct Proof Steps for testing.
+
+============================================================
+  LARGE SCALE HYBRID DATASET TEST (N > 1000)
+============================================================
+Evaluating 1500 VALID tactics (Real Proof Steps)...
+Evaluating 1500 INVALID tactics (Hallucinations & Mutations)...
+
+============================================================
+  TEST RESULTS
+============================================================
+VALID TACTICS (True Positives)
+  Total:    1500
+  Passed:   1372  (91.5%)
+  Rejected: 128  (8.5%)  <-- False Negatives
+
+INVALID TACTICS (True Negatives) - Synthetically Corrupted
+  Total:    1500
+  Rejected: 1119  (74.6%)  <-- Blocked by 0ms Symbolic Filter
+  Passed:   381  (25.4%)  <-- Needs Neural Dual-Encoder
+
+  Rejection Breakdown by Synthetic Error Type:
+    syntax_trailing_at             44/44 blocked (100%)
+    mutation_duplicate_token       92/218 blocked (42%)
+    type_mismatch_constructor      1/56 blocked (2%)
+    mutation_junk_math             164/213 blocked (77%)
+    type_mismatch_or               64/64 blocked (100%)
+    mutation_trailing_at           226/226 blocked (100%)
+    mutation_hallucinated_ident    118/203 blocked (58%)
+    hallucination_simp             41/41 blocked (100%)
+    hallucination_apply            0/66 blocked (0%)
+    syntax_invalid_ident           51/51 blocked (100%)
+    hallucination_exact            42/42 blocked (100%)
+    syntax_unbalanced              49/49 blocked (100%)
+    syntax_spam_length             50/50 blocked (100%)
+    syntax_empty_brackets          121/121 blocked (100%)
+    hallucination_rw               56/56 blocked (100%)

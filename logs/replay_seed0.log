@@ -1,0 +1,25 @@
+[23:35:22] theorems=438 seed=0 configs=['baseline', 'symbolic_only', 'ccp_v5', 'ccp_v9', 'ccp_v9_v4']
+[23:35:23] oracle proofs passing the symbolic guard: 310/438 (failing idx: [0, 2, 3, 4, 5, 6, 10, 11, 12, 13])
+/Users/ayaansiddiqui/lean_projects/leandojo_v2/v2env/lib/python3.11/site-packages/torch/nn/modules/transformer.py:482: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:15.)
+  elif do_mask_check and not torch._nested_tensor_from_mask_left_aligned(
+[23:38:04] kernel verdicts needed: 520 (4749 cached)
+[23:39:08]   verified 60/520
+[23:39:48]   verified 120/520
+[23:40:48]   verified 180/520
+[23:41:28]   verified 240/520
+[23:42:35]   verified 300/520
+[23:43:30]   verified 360/520
+[23:44:18]   verified 420/520
+[23:45:16]   verified 480/520
+[23:45:41]   verified 520/520
+
+config         | kernel solve | gen recall | kernel calls/thm
+----------------------------------------------------------------------
+baseline       |  11.2%       |  12.8%     | 4.0
+symbolic_only  |  13.2%       |  13.7%     | 4.0
+ccp_v5         |  55.0%       |  64.2%     | 4.0
+ccp_v9         |   2.7%       |   3.4%     | 4.0
+ccp_v9_v4      |  50.9%       |  57.1%     | 4.0
+oracle         |  79.0%       | 100.0%     | 1.0
+
+oracle = DeepSeek proof verified directly (pool ceiling; also the kernel-harness sanity check)

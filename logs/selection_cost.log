@@ -1,0 +1,18 @@
+[23:37:56] device=mps n=100 seed=0
+[23:37:56] warming up (20 forwards)...
+/Users/ayaansiddiqui/lean_projects/leandojo_v2/v2env/lib/python3.11/site-packages/torch/nn/modules/transformer.py:482: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:15.)
+  elif do_mask_check and not torch._nested_tensor_from_mask_left_aligned(
+[23:37:56] drift check passed: timed composition == Scorer.score
+[23:38:01]   25/100 theorems
+[23:38:07]   50/100 theorems
+[23:38:13]   75/100 theorems
+[23:38:19]   100/100 theorems
+
+--- selection cost (V9-v4, current stack) ---
+theorems=100 candidates=3000 guard_pass=47.3%
+per-candidate: guard 1.030 ms | encode 0.07 ms | neural 5.76 ms | lexical 0.013 ms
+amortized total: 3.79 ms/candidate
+selected 4.00/30 per theorem -> 86.7% pruned before the kernel
+kernel calls/theorem: 30.0 -> 4.00 (7.50x fewer)
+wall clock/theorem: 4799 ms -> 754 ms (6.37x)
+wrote logs/selection_cost.json

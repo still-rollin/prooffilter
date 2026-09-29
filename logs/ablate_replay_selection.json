@@ -1,0 +1,96 @@
+{
+  "seeds": [
+    0,
+    1
+  ],
+  "rules": {
+    "0": {
+      "baseline": {
+        "solve_pct": 11.2,
+        "recall_pct": 12.8,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 49,
+        "n": 438
+      },
+      "symbolic_only": {
+        "solve_pct": 13.2,
+        "recall_pct": 13.7,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 58,
+        "n": 438
+      },
+      "ccp_v5": {
+        "solve_pct": 55.0,
+        "recall_pct": 64.2,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 241,
+        "n": 438
+      },
+      "scorer_only_v5": {
+        "solve_pct": 71.5,
+        "recall_pct": 89.7,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 313,
+        "n": 438
+      },
+      "guard_scorer_top4": {
+        "solve_pct": 55.0,
+        "recall_pct": 64.2,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 241,
+        "n": 438
+      },
+      "ccp_vs_plain_top4_agreement": "438/438"
+    },
+    "1": {
+      "baseline": {
+        "solve_pct": 14.2,
+        "recall_pct": 13.7,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 62,
+        "n": 438
+      },
+      "symbolic_only": {
+        "solve_pct": 15.1,
+        "recall_pct": 15.1,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 66,
+        "n": 438
+      },
+      "ccp_v5": {
+        "solve_pct": 56.2,
+        "recall_pct": 64.6,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 246,
+        "n": 438
+      },
+      "scorer_only_v5": {
+        "solve_pct": 72.1,
+        "recall_pct": 89.7,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 316,
+        "n": 438
+      },
+      "guard_scorer_top4": {
+        "solve_pct": 56.2,
+        "recall_pct": 64.6,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 246,
+        "n": 438
+      },
+      "ccp_vs_plain_top4_agreement": "438/438"
+    }
+  },
+  "elapsed_s": 2670.9,
+  "note": "reference rows must match logs/replay_seed{0,1}.log exactly; scorer_only_v5 isolates the guard's value-add; guard_scorer_top4 checks the documented CCP no-op."
+}

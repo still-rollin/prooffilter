@@ -1,0 +1,54 @@
+{
+  "config": {
+    "model": "models/massive_neural_filter_v9_v4.pth",
+    "n_states": 300,
+    "seed": 0,
+    "n_invalid_per_state": 9,
+    "beam_w": 4,
+    "prior": "colon-split s*(1+0.5*rho), same as kernel_verified_eval",
+    "guard": "fast_symbolic_filter incl. sorry/sorryAx reject (2026-09-28)",
+    "candidate_order": "per-state shuffle, seed=SEED*1000003+si; ties break randomly but reproducibly",
+    "timing": "encode=DataEncoder whitespace tokenisation; neural=torch forward only; lexical=rho only",
+    "full_mode": "ccp_v9_v4 (paper default scorer)"
+  },
+  "stages": {
+    "guard_only": {
+      "valid_kept_pct": 96.66666666666667,
+      "invalid_blocked_mean_pct": 73.0,
+      "invalid_blocked_stdev": 19.86296419750234
+    },
+    "neural_only": {
+      "valid_kept_pct": 30.0,
+      "invalid_blocked_mean_pct": 55.666666666666664,
+      "invalid_blocked_stdev": 8.203056997347897
+    },
+    "lexical_only": {
+      "valid_kept_pct": 67.66666666666667,
+      "invalid_blocked_mean_pct": 54.592592592592595,
+      "invalid_blocked_stdev": 13.382583799171904
+    },
+    "full": {
+      "valid_kept_pct": 88.66666666666667,
+      "invalid_blocked_mean_pct": 76.92592592592592,
+      "invalid_blocked_stdev": 14.585632851801309
+    }
+  },
+  "latency_ms_per_candidate": {
+    "guard": {
+      "mean_ms": 0.020749139691664215,
+      "n": 300
+    },
+    "encode": {
+      "mean_ms": 0.07069624913856387,
+      "n": 3000
+    },
+    "neural": {
+      "mean_ms": 4.468327544809047,
+      "n": 3000
+    },
+    "lexical": {
+      "mean_ms": 0.0060839710155657185,
+      "n": 3000
+    }
+  }
+}

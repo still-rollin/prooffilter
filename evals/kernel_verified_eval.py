@@ -8,7 +8,7 @@ Protocol per theorem (seeded):
   - 30 candidates: 8 plausible closers (nlinarith, norm_num, ...) + 22 noise
     (hallucinated lemmas, malformed syntax, markdown fences, junk).
   - Config selects <= W=4 candidates; each selected candidate = 1 kernel call.
-  - Configs: baseline (first-4), symbolic_only, ccp_v5, ccp_v9 (full pipeline).
+  - Configs: baseline (first-4), symbolic_only, ccp_v5, ccp_v9, ccp_v9_v4.
 
 Efficiency: attempts are deduplicated globally and verified in batches of ~60
 `example` declarations per .lean file (Mathlib imports once per batch, ~30 s).
@@ -17,6 +17,12 @@ Lean 4's parser recovers at each `example`, so pass/fail is attributed by line
 
 Usage:  PYTORCH_ENABLE_MPS_FALLBACK=1 python -m evals.kernel_verified_eval
 Progress/results are appended to logs/kernel_eval_state.json (resumable).
+
+Encoder regime: every released checkpoint was trained/evaluated with the
+historical v1 encoder (hard right-truncate; tactic truncated first on long
+states). Scorers default to that regime (PF_ENCODER_LEGACY=1) so the paper's
+figures reproduce verbatim; set PF_ENCODER_LEGACY=0 for the fixed
+tactic-reserving encoder (see prooffilter/lightweight_dual_encoder.py).
 """
 import json
 import os
@@ -27,12 +33,15 @@ import subprocess
 import pandas as pd
 import torch
 
+from prooffilter.device import get_device
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
 
 CSV_FILE = "data/lean_theorems_output (2).csv"
 VOCAB_FILE = "models/universal_vocab.json"
-MODELS = {"v5": "models/massive_neural_filter.pth", "v9": "models/massive_neural_filter_v9_elite.pth"}
+MODELS = {"v5": "models/massive_neural_filter.pth", "v9": "models/massive_neural_filter_v9_elite.pth",
+          "v9_v4": "models/massive_neural_filter_v9_v4.pth",
+          "v9_v5": "models/massive_neural_filter_v9_v5.pth"}
 LEAN_PROJECT = "envs/algebra_subset"
 STATE_FILE = "logs/kernel_eval_state.json"
 SEED = 42
@@ -40,7 +49,7 @@ BEAM_W = 4
 BATCH_SIZE = 60
 BATCH_TIMEOUT = 900
 
-device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+device = get_device()
 
 PLAUSIBLE = ["nlinarith", "norm_num", "ring_nf", "omega", "linarith", "simp", "positivity", "aesop"]
 NOISE = [
@@ -51,8 +60,12 @@ NOISE = [
 
 
 class Scorer:
-    def __init__(self, model_path, vocab):
-        self.encoder = DataEncoder(vocab)
+    def __init__(self, model_path, vocab, legacy_truncation=None):
+        # legacy_truncation=None -> DataEncoder reads PF_ENCODER_LEGACY
+        # (default "1"): the historical v1 encoder the paper's numbers were
+        # produced with. Pass False / PF_ENCODER_LEGACY=0 for the fixed
+        # tactic-reserving encoder.
+        self.encoder = DataEncoder(vocab, legacy_truncation=legacy_truncation)
         self.model = LightweightFilterTransformer(len(vocab)).to(device)
         self.model.load_state_dict(torch.load(model_path, map_location=device, weights_only=True))
         self.model.eval()
@@ -85,18 +98,30 @@ def make_candidates(rng):
 TAU_LOW, TAU_HIGH, GAP_SCALE = 0.10, 0.35, 0.3
 
 
+# Explicit config -> checkpoint mapping. The old ternary silently routed ANY
+# non-ccp_v5 mode to v9 -- a new config added without updating the dispatch
+# would have been scored by the wrong checkpoint with no error. Fail loud.
+_SCORER_MODEL_FOR_MODE = {"ccp_v5": "v5", "ccp_v9": "v9", "ccp_v9_v4": "v9_v4", "ccp_v9_v5": "v9_v5"}
+
+
 def select(stmt, cands, mode, scorers):
     if mode == "baseline":
         return cands[:BEAM_W]
     passed = [c for c in cands if fast_symbolic_filter(stmt, c)[0]]
     if mode == "symbolic_only":
         return passed[:BEAM_W]
-    scorer = scorers["v5" if mode == "ccp_v5" else "v9"]
+    scorer = scorers[_SCORER_MODEL_FOR_MODE[mode]]
     scored = sorted(((c, scorer.score(stmt, c)) for c in passed), key=lambda x: x[1], reverse=True)
     if not scored:
         return []
     gap = scored[0][1] - (scored[1][1] if len(scored) > 1 else scored[0][1])
     tau = TAU_LOW + (TAU_HIGH - TAU_LOW) * min(gap / GAP_SCALE, 1.0)
+    # NOTE (rank-safety): the trailing [:BEAM_W] caps selection at the beam
+    # budget, so the `s > tau` widening clause cannot take effect at this width
+    # by design -- the top-W already saturate the kernel budget, making CCP a
+    # no-op here (same documented no-op as in evals/prover_loop_seeded.py).
+    # tau is therefore computed but unused; it is kept to document the intended
+    # widening semantics for harnesses that permit more than W selections.
     return [c for i, (c, s) in enumerate(scored) if i < BEAM_W or s > tau][:BEAM_W]
 
 
@@ -113,12 +138,50 @@ def save_state(state):
         json.dump(state, f)
 
 
-def run_batch(attempts):
-    """attempts: list of (key, statement, tactic). Returns {key: bool}."""
+def run_batch(attempts, sorry_is_failure=True):
+    """attempts: list of (key, statement, tactic). Returns {key: bool}.
+
+    `sorry` is a WARNING, not an error (exit code 0, no "error" token) --
+    a candidate that bails out with `sorry` on an unproved (or even false)
+    goal must not be counted as solving it. Real generators use `sorry`
+    routinely as an honest "I couldn't finish this" marker; without this,
+    every such candidate would be silently credited as a solve.
+
+    `sorry_is_failure=False` is for statement *validation* (Phase 0): there a
+    bare `sorry` is the probe, and a statement is valid iff it raises no
+    *error* -- the sorry-warning itself is expected and must not invalidate
+    the statement."""
     lines = ["import Mathlib", ""]
     line_of = {}
     for key, stmt, tac in attempts:
-        entry = f"example {stmt} := by {tac}"
+        # `by` goes on its own line and the tactic starts on the line after.
+        # Putting `tac`'s first line inline after `by example {stmt} := by `
+        # is wrong for multi-line candidates: Lean 4's tactic blocks are
+        # indentation-sensitive relative to the column of the first tactic
+        # token, and that column would then depend on the (variable) length
+        # of `stmt`, silently breaking every continuation line's alignment.
+        # Putting `by` at the end of its own line makes the first tactic line
+        # (wherever it starts) the reference column, matching how the
+        # candidate was originally indented -- EXCEPT real generator output
+        # (e.g. DeepSeek-Prover-V2's released proofs) sometimes has a final
+        # line at column 0 (e.g. a trailing `exact h`) while the rest of the
+        # block sits at column 2+. Lean's tactic block ends at the first line
+        # indented less than the block's reference column, so that line
+        # silently falls OUTSIDE the block -- "unexpected identifier; expected
+        # command", goal reported unsolved, and it looks like the proof is
+        # wrong when it's actually a formatting artifact.
+        # (A uniform shift of every line does NOT fix this: the reference
+        # column shifts by the same amount as the anomalous line, so the
+        # gap -- and the bug -- survives. Instead, bump only lines that sit
+        # LESS indented than the block's own first line up to match it;
+        # lines already >= that stay untouched, preserving real nesting.)
+        tac_lines = tac.split("\n")
+        first_indent = len(tac_lines[0]) - len(tac_lines[0].lstrip(" ")) if tac_lines else 0
+        fixed_lines = []
+        for ln in tac_lines:
+            cur = len(ln) - len(ln.lstrip(" "))
+            fixed_lines.append(" " * (first_indent - cur) + ln if ln.strip() and cur < first_indent else ln)
+        entry = f"example {stmt} := by\n" + "\n".join(fixed_lines)
         # A candidate's own tactic text can itself contain newlines (real LLM
         # output frequently does, e.g. multi-line `have` blocks). If we only
         # record the entry's FIRST line, every later candidate's line number
@@ -148,14 +211,19 @@ def run_batch(attempts):
     # routinely as an honest "I couldn't finish this" marker; without this,
     # every such candidate would be silently credited as a solve.
     failed_lines = {
+        int(m) for m in re.findall(r"kernel_batch\.lean:(\d+):\d+: error", out)
+    }
+    sorry_lines = {
         int(m) for m in re.findall(
-            r"kernel_batch\.lean:(\d+):\d+: (?:error|warning: declaration uses 'sorry')", out
-        )
+            r"kernel_batch\.lean:(\d+):\d+: warning: declaration uses 'sorry'", out)
     }
     # A candidate spans one or more physical lines; it fails if an error (or
-    # a sorry-warning) was reported on ANY of them.
+    # a sorry-warning, unless this is a validation probe) was reported on ANY
+    # of them.
     failed_keys = {line_of[ln] for ln in failed_lines if ln in line_of}
-    return {key: (key not in failed_keys) for key, _, _ in attempts}
+    sorry_keys = {line_of[ln] for ln in sorry_lines if ln in line_of}
+    bad_keys = failed_keys | (sorry_keys if sorry_is_failure else set())
+    return {key: (key not in bad_keys) for key, _, _ in attempts}
 
 
 def main():
@@ -166,14 +234,16 @@ def main():
     statements = [str(s).strip() for s in df["Full_Statement"]]
     print(f"Loaded {len(statements)} miniF2F statements")
 
-    # Phase 0: validate statements compile with `sorry` (exclude broken ones)
+    # Phase 0: validate statements compile with `sorry` (exclude broken ones).
+    # NOTE: validation passes sorry_is_failure=False -- the sorry *warning* is
+    # the expected outcome of the probe; only a real *error* invalidates.
     state = load_state()
     verdicts = state["verdicts"]
     val_attempts = [(f"VAL{i}", s, "sorry") for i, s in enumerate(statements) if f"VAL{i}" not in verdicts]
     for i in range(0, len(val_attempts), BATCH_SIZE):
         chunk = val_attempts[i:i + BATCH_SIZE]
         print(f"[validate] batch {i // BATCH_SIZE + 1}/{-(-len(val_attempts) // BATCH_SIZE)}")
-        verdicts.update({k: v for k, v in run_batch(chunk).items()})
+        verdicts.update({k: v for k, v in run_batch(chunk, sorry_is_failure=False).items()})
         save_state(state)
     # `sorry` emits a warning, not an error; a statement is valid if no *error* line.
     valid_idx = [i for i in range(len(statements)) if verdicts.get(f"VAL{i}", False)]

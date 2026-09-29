@@ -12,13 +12,10 @@ import math
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
 
-# Optimization for Apple Silicon
-if torch.backends.mps.is_available():
-    device = torch.device("mps")
-elif torch.cuda.is_available():
-    device = torch.device("cuda")
-else:
-    device = torch.device("cpu")
+# Single device-selection policy (CUDA > MPS > CPU)
+from prooffilter.device import get_device
+
+device = get_device()
 
 print(f"Using device: {device}")
 

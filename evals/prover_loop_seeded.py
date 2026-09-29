@@ -21,6 +21,7 @@ import random
 import statistics
 import torch
 
+from prooffilter.device import get_device
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 from prooffilter.lightweight_dual_encoder import LightweightFilterTransformer, DataEncoder
 
@@ -32,7 +33,7 @@ BEAM_W = 4
 MAX_DEPTH = 4
 N_NOISE = 29
 
-device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+device = get_device()
 
 
 class Scorer:
@@ -97,6 +98,13 @@ def select(state, cands, mode, scorer):
     TAU_LOW, TAU_HIGH, GAP_SCALE = 0.10, 0.35, 0.3
     gap = scored[0][1] - (scored[1][1] if len(scored) > 1 else scored[0][1])
     tau = TAU_LOW + (TAU_HIGH - TAU_LOW) * min(gap / GAP_SCALE, 1.0)
+    # NOTE: the trailing [:BEAM_W] deliberately caps selection at the beam
+    # budget (Rank-Safety). The `s > tau` widening clause above therefore
+    # cannot take effect in this harness by design: at W=4 the top-4 already
+    # saturate the kernel budget, so CCP is provably a no-op at this width
+    # (see REPRODUCIBILITY.md). Widening only becomes observable in harnesses
+    # that permit more than W selections (e.g. the W=4->8 sweep in
+    # evals/prover_loop_depth_width.py).
     return [c for i, (c, s) in enumerate(scored) if i < BEAM_W or s > tau][:BEAM_W]
 
 

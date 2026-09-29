@@ -1,5 +1,16 @@
+# ProofFilter runtime dependencies.
+#
+# Exact pins: regenerate on the training machine with
+#     v2env/bin/pip freeze | grep -Ei 'torch|numpy|pandas|matplotlib|openai|tqdm|scikit|requests' > requirements.lock
+# The floors below are the minimum versions the code is known to work with;
+# they are intentionally >= rather than == so a fresh venv resolves.
+# (History: 2026-09-28 added tqdm, scikit-learn, requests -- all imported by
+# the training/eval pipeline but previously missing from this file.)
 torch>=2.1
-numpy
-pandas
-matplotlib
+numpy>=1.24
+pandas>=2.0
+matplotlib>=3.7
 openai>=1.0
+tqdm>=4.64
+scikit-learn>=1.3
+requests>=2.28

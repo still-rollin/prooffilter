@@ -1,23 +1,46 @@
 import json, random, glob, re
 from prooffilter.fast_symbolic_filter import fast_symbolic_filter
 
-# 1. Load 1000+ correct proofs from multiple JSON files
-all_data = []
-for file in ["data/mathlib_dataset_combined.json", "data/mathlib_dataset_final.json", "data/all_theorems_final.json", "data/algebra_dataset_clean.json"]:
-    try:
-        data = json.load(open(file))
-        if isinstance(data, list): all_data.extend(data)
-    except:
-        pass
-
+# 1. Load real proof-STATE/tactic pairs, not bare theorem statements.
+#
+# 2026-09-29 fix: this script used to source from files whose `stmt` field is
+# the bare universally-quantified theorem statement (e.g. "forall x, P x"),
+# with no `⊢` turnstile. fast_symbolic_filter's context parser only builds a
+# hypothesis dict when it finds a `⊢`-marked goal line; without one, every
+# context-dependent typing rule (left/right on non-OR goals, rw-on-equality
+# checks, ...) silently no-ops instead of running. That fail-open behaviour
+# is correct on real tactic states with no parseable hypotheses -- it was
+# just being triggered on every single sample here, deflating the reported
+# rejection rate for exactly the categories those rules are supposed to
+# catch. mathlib_massive_all.json's proof_steps carry the real per-step
+# `state_before` (a genuine `⊢`-marked Lean tactic state), so we use that.
+MASSIVE_FILE = "backend/raw/mathlib_massive_all.json"
 valid_samples = []
-for d in all_data:
-    stmt = d.get('stmt', '')
-    gold = d.get('gold', [])
-    if not stmt or not gold: continue
-    tac = gold[0] if isinstance(gold, list) else gold
-    if not tac: continue
-    valid_samples.append((stmt, str(tac)))
+try:
+    for thm in json.load(open(MASSIVE_FILE)):
+        for step in thm.get("proof_steps", []):
+            stmt = step.get("state_before", "")
+            tac = step.get("tactic", "")
+            if stmt and tac and "⊢" in stmt:
+                valid_samples.append((stmt, tac.strip()))
+except FileNotFoundError:
+    # Fallback for environments without the 306MB raw file: the older
+    # bare-statement sources, clearly inferior for this benchmark (see
+    # note above) but better than nothing.
+    all_data = []
+    for file in ["data/mathlib_dataset_combined.json", "data/mathlib_dataset_final.json", "data/all_theorems_final.json", "data/algebra_dataset_clean.json"]:
+        try:
+            data = json.load(open(file))
+            if isinstance(data, list): all_data.extend(data)
+        except Exception:
+            pass
+    for d in all_data:
+        stmt = d.get('stmt', '')
+        gold = d.get('gold', [])
+        if not stmt or not gold: continue
+        tac = gold[0] if isinstance(gold, list) else gold
+        if not tac: continue
+        valid_samples.append((stmt, str(tac)))
 
 # Deduplicate to ensure valid tests
 unique_valid = list({(s, t) for s, t in valid_samples})

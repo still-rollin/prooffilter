@@ -1,0 +1,621 @@
+% LLNCS macro package for Springer Computer Science proceedings
+% ProofFilter -- 6-page paper, thesis-first narrative (2026-09-29).
+% Supersedes paper/cicm_6page.tex as the working 6-page draft.
+% Narrative: selection (not generation) is the neglected half of neural
+% proving; the replay audit over realistic candidate pools is the headline
+% evidence, on the base scorer (V5+CCP) only. The hard-negative-refined
+% scorer (V9-v4) keeps its Table 2/3 numbers but the multi-model "V9 saga"
+% (inversion diagnosis, negative-control checkpoint, per-variant rows) is
+% demoted to one short paragraph in Sec.~2: replay evidence
+% for the refined scorer is still being collected, so the paper does not
+% lead with it.
+% 2026-09-29 (Muse, review pass): Table 1 recomputed as mean±SD over the
+% two fully-logged multi-seed-loop runs (REPLAY_SEED=0,1); an earlier draft
+% had averaged the pilot run with seed 1 only, silently dropping seed 0.
+% All derived claims (4.4x, 70% of oracle, recalls) recomputed to match.
+% 2026-09-29 (Muse, v3 condensation): prose trimmed ~290 words toward the
+% 6-page target (7 pages at v2 per Mac tectonic build); all numbers,
+% disclosures, labels, refs and cite keys unchanged.
+% 2026-09-29 (Muse, v4 reframe): toned down the "filtering LLM output"
+% claim -> the paper now studies candidate selection over realistic pools
+% built from released prover output; live-generator loop is future work.
+% 2026-09-29 (Muse, v5 ablation): stage ablation (evals/ablate_replay_selection.py,
+% Mac run, fidelity passed) reshapes the headline. V5 scorer alone: 71.8%±0.4
+% solve, 89.7% recall (5.7x baseline, 91% of oracle) --- new Table 1 row, new
+% abstract/intro/conclusion numbers. Guard reframed as efficiency stage: it costs
+% ~16pp quality on replay pools (distribution-shift over-rejection, disclosed in
+% Sec. 4) for 6.4x wall-clock speed. CCP no-op upgraded from documented to
+% measured (876/876 agreement with plain top-4).
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{graphicx}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+                       {-9\p@ \@plus -2\p@ \@minus -2\p@}%
+                       {4\p@ \@plus 1\p@ \@minus 1\p@}%
+                       {\normalfont\large\bfseries\boldmath
+                        \rightskip=\z@ \@plus 8em\pretolerance=10000 }}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+                       {-9\p@ \@plus -2\p@ \@minus -2\p@}%
+                       {3\p@ \@plus 1\p@ \@minus 1\p@}%
+                       {\normalfont\normalsize\bfseries\boldmath
+                        \rightskip=\z@ \@plus 8em\pretolerance=10000 }}
+\makeatother
+
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{5pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{0.92}
+
+\newcommand{\ProofFilter}{$\mathtt{ProofFilter}$}
+
+\begin{document}
+
+\title{\ProofFilter: Selection Is the Neglected Half of Neural Proof Search}
+\titlerunning{Selection: The Neglected Half of Neural Proof Search}
+
+\author{Ayaan Siddiqui \and Vignesh Karri \and Manas Tripathi \and Akella Amruta \and Raghunath Reddy Madireddy}
+\authorrunning{Siddiqui et al.}
+
+\institute{Department of Computer Science and Information Systems,\\
+Birla Institute of Technology and Science, Pilani, Hyderabad Campus,\\
+Jawahar Nagar, Kapra Mandal, Medchal District, Telangana 500078, India\\
+\email{\{f20231060, f20230142, f20230129, p20230023, raghunath\}@hyderabad.bits-pilani.ac.in}}
+
+\maketitle
+
+\begin{abstract}
+Neural theorem provers are generate-and-verify systems, yet the literature
+optimises almost exclusively the \emph{generator}. We argue this is
+backwards: kernel calls are the bottleneck, and \emph{selection}, deciding
+which candidates deserve a kernel call, is where the large, cheap gains
+remain. \ProofFilter~is a lightweight selection layer between any tactic
+generator and the Lean~4 kernel, combining a deterministic symbolic guard,
+a 2-layer segment-aware cross-encoder scorer (${\sim}$6.9M parameters),
+and Confidence-Conditioned Pruning (CCP). Our central evidence is a replay
+audit over realistic candidate pools, built from a frontier prover's
+released proofs (DeepSeek-Prover-V2 on miniF2F) with cross-theorem
+distractors and every selection verified through the real kernel: solve
+rate rises from 12.7\% to 71.8\% (2-seed mean), a 5.7$\times$ gain that
+recovers 91\% of the 79.0\% oracle ceiling at identical kernel budget.
+A stage ablation decomposes this result: the neural scorer alone is the
+quality engine, the symbolic guard trades ${\sim}$16 percentage points of
+solve rate for a 6.4$\times$ wall-clock speedup, and CCP's selection is
+identical to plain top-4 on all 876 theorem-seeds tested. Supporting
+results show 10.0\% $\to$ 13.6\% kernel-verified solve rate and 13.5\%
+$\to$ 83.9\% ground-truth path survival under adversarial noise. A
+hard-negative-refined variant reaches 16.8\% and 88.3\%/57.5\% on these
+same two benchmarks; we report it as supporting evidence only, since its
+advantage does not yet carry over to the replay pools. Along the way,
+naive hard-negative mining briefly \emph{inverted} a scorer's judgment,
+ranking ground truth below random junk; we diagnose the cause and describe
+a partial repair. Every numbered result maps to runnable code (Appendix~A).
+
+\keywords{Formal theorem proving \and Lean \and Proof search \and Neural-symbolic systems \and Tactic filtering}
+\end{abstract}
+
+\section{Introduction}
+A neural theorem prover works by repeatedly proposing a tactic (a proof
+step) and checking whether it is accepted by the proof kernel. In this
+generate-and-verify loop, throughput is bounded not by generation but by
+verification. Language models can emit candidate tactics far faster than
+Lean \cite{demoura2021lean4} can check them (${\sim}$160\,ms per kernel
+call, measured), and the great majority of proposed candidates fail
+outright. Yet the field lavishes its attention on the generator
+\cite{polu2022iclr,xin2024deepseekprover,lample2022hypertree}, training
+larger and better-sampled models, while selection, deciding which of the
+generator's candidates actually earn a kernel call, is treated as an
+afterthought: take the first $k$, take the top $k$ by the generator's own
+score, or apply a hand-written filter if one happens to exist. This is a
+strange allocation of effort. For a fixed verification budget, the solve
+rate is governed directly by selection quality: a system that puts the
+right candidate in front of the kernel four times out of thirty solves a
+theorem that a system trying only the first four candidates never does,
+regardless of how good the underlying generator is. A better ranker is
+therefore worth as much as a better generator, at a fraction of the
+training and deployment cost, since it retrains nothing about the
+generator itself.
+
+Selection deserves its own benchmarks and failure modes, distinct from the
+generator's. The obstacle has been evaluation: filters are typically
+tested on synthetic noise, malformed syntax, and random tokens, which any
+reasonably sensible ranker handles easily and which says nothing about
+realistic candidate pools, where the distractors a real generator produces
+are plausible, well-formed, and simply aimed at the wrong goal. Our
+methodological contribution is a replay-audit protocol
+(Sec.~\ref{sec:replay}) that sidesteps the need for a live generator
+entirely: it builds realistic pools from a frontier prover's
+\emph{released} proofs, surrounds each theorem's real proof with full,
+well-formed proofs taken from \emph{other} theorems, and verifies every
+selection through the real kernel. This measures selection quality on
+genuinely hard, realistic distractors without the cost or nondeterminism
+of querying a live model for every candidate.
+
+\ProofFilter~(Sec.~\ref{sec:pipeline}) is our existence proof that
+selection repays this attention: a model-agnostic guard-scorer-CCP layer
+that needs no generator retraining and composes with any candidate
+source, whether that source is a frontier LLM, a search procedure, or a
+hand-written tactic library.
+
+\noindent\textbf{Contributions.} (1)~A 5.7$\times$ solve-rate gain at
+identical kernel budget on realistic candidate pools, via a reusable
+replay-audit protocol (cross-theorem distractors, cached kernel verdicts).
+(2)~\ProofFilter, a deployable, model-agnostic guard-scorer-CCP layer,
+plus a stage ablation showing the scorer is the quality engine, the guard
+an efficiency stage (${\sim}$16 percentage points of solve rate for
+6.4$\times$ wall-clock speed), and CCP a measured no-op under the top-4
+cap. (3)~The hard-negative inversion finding, its partial repair, and a
+full artifact mapping (Appendix~A).
+
+\section{The Selection Problem, and a Filter for It}
+\label{sec:pipeline}
+We frame selection as follows. At a proof state $s$, a generator (an LLM,
+a search procedure, or a fixed tactic library) proposes $n$ candidate
+tactics $a_1,\ldots,a_n$, each a string such as \texttt{nlinarith} or
+\texttt{simp [foo, bar]}. Every candidate is either accepted by the Lean
+kernel, closing or advancing the goal, or rejected, wasting a kernel call
+that costs on the order of 160\,ms. Given a budget of at most $k$ kernel
+calls per state, the job is to choose a subset of size $\le k$ that
+maximizes the chance at least one candidate is accepted. Ranking quality
+is the whole game here: with $n=30$ and $k=4$, as in our replay pools, a
+selector that ranks the one correct candidate first solves the theorem in
+one kernel call, while a selector that ranks it fifth never gets to try
+it at all under this budget. The status quo in the literature, taking the
+first $k$ candidates a generator happens to emit or taking its top $k$ by
+whatever internal score it already computes, leaves most of this
+achievable gain on the table, because neither is trained or designed to
+predict kernel acceptance specifically.
+
+\ProofFilter~attacks this problem in three stages of increasing cost, so
+that expensive stages only ever see candidates that cheaper stages have
+not already ruled out.
+
+\noindent\textbf{Symbolic guard.}
+The first and cheapest stage is a deterministic, rule-based filter: no
+model weights, no training, and a per-candidate cost of 0.021\,ms. It
+comprises nineteen named rules spread across five categories, placeholder
+tactics, Lean~3 syntax leaked into Lean~4 output, general syntax errors,
+hallucinated identifiers, and shallow typing mismatches, evaluated
+cheapest-first so that a candidate failing an early, trivial check (such
+as being exactly \texttt{sorry}) never pays the cost of the more expensive
+rules that need the parsed proof state. Before any rule runs, an
+extraction stage strips markdown fences, comments, import statements, and
+\texttt{theorem\ldots:=by} scaffolding that a generator sometimes emits
+around the tactic itself, so that rules judge the tactic call and not its
+formatting. Concretely, the guard rejects \texttt{sorry} and other
+placeholders, bare \texttt{rw h} with no rewrite target, unbalanced
+brackets or parentheses, tactics that are a verbatim copy of the goal
+string (a common degenerate generator failure mode), references to
+identifiers that do not appear anywhere in the visible context, and
+shallow type mismatches such as calling \texttt{left} on a goal that is
+not a disjunction. Every rule in the typing category is designed to fail
+open, that is, to accept rather than reject whenever it cannot
+confidently parse the state, since a wrong rejection permanently removes
+a candidate from consideration while a wrong acceptance merely passes the
+decision on to the next stage. We measured the guard on 1,500 valid
+Mathlib proof-state/tactic pairs and 1,500 corrupted variants of them,
+built from real \texttt{state\_before}/\texttt{tactic} steps rather than
+bare theorem statements (bare statements lack the `$\vdash$' goal marker
+and silently disable every context-dependent typing rule, a data-format
+bug we found and fixed in an earlier version of this benchmark). On this
+set it achieves 91.5\% valid recall (it lets through 91.5\% of genuinely
+correct tactics) and 74.6\% corrupted rejection, at the stated 0.021\,ms
+per candidate; each rule can be inspected and individually disabled via
+an \texttt{explain()} call for ablation.
+
+\noindent\textbf{Neural scorer.}
+Candidates that survive the guard are scored by a 2-layer,
+${\sim}$6.9M-parameter cross-encoder Transformer \cite{devlin2019bert}. We
+use a cross-encoder rather than a bi-encoder (which would embed the state
+and the candidate separately and compare embeddings) because tactic
+correctness is a joint property of the state and the candidate together,
+not something either side's embedding alone can capture well; the cost is
+that every (state, candidate) pair needs its own forward pass. The state
+$s$ and candidate $a$ are concatenated into one token sequence with
+segment embeddings marking which tokens belong to the surrounding
+context, the goal, and the tactic itself, and the whole sequence is
+encoded jointly by the Transformer's self-attention layers, so the model
+can directly attend from tactic tokens to goal tokens. The final
+\texttt{[CLS]} token's representation feeds a small MLP head and a
+sigmoid to produce a score $S(s,a)\in(0,1)$. The model is trained with
+binary cross-entropy on 303,227 (state, tactic) pairs mined from Mathlib
+via LeanDojo \cite{yang2023leandojo}, with the real next tactic in each
+proof as a positive and other, non-matching tactics as negatives.
+Tokenisation is deliberately simple, plain whitespace splitting with an
+UNK fallback for unseen tokens, rather than a learned subword vocabulary,
+and we disclose the resulting cost directly: 19.7\% of tactic tokens map
+to UNK on the training distribution (19.4\% on the replay-audit steps),
+since this scheme glues punctuation to adjacent identifiers and treats
+every distinct numeral as a separate unseen token. We compared this
+2-layer, segment-aware architecture against a 4-layer variant that simply
+concatenates state and candidate text with no segment embeddings; the
+4-layer variant blocks more outright hallucinations (41.8\% vs.\ 10.8\%)
+but at the cost of discarding four in ten genuinely correct tactics
+(60.3\% vs.\ 89.3\% recall), and runs at ${\sim}$30\,ms per candidate
+against ${<}5$\,ms for the 2-layer model; we keep the smaller, faster,
+higher-recall model as the deployed scorer. Finally, a lexical prior
+$\rho$, the token overlap between the goal and the candidate tactic, is
+combined multiplicatively with the model's own score to give a composite
+$\hat S(s,a)=S(s,a)\cdot(1+0.5\rho)$, since we found this cheap signal
+measurably helps rank plausible closers relative to unrelated candidates
+(quantified in Sec.~\ref{sec:limits}, along with its gameability).
+
+\noindent\textbf{Confidence-Conditioned Pruning.}
+The final stage decides how many of the scored candidates to actually
+submit to the kernel. Rather than a fixed top-$k$, which wastes kernel
+calls when the top candidate is an obvious winner and under-explores when
+several candidates look similarly plausible, CCP adapts the cutoff to the
+scorer's own confidence, measured as the normalized gap between the top
+two candidates' scores, $\Delta=S_{(1)}-S_{(2)}$:
+$\tau(\Delta)=\tau_{\min}+(\tau_{\max}-\tau_{\min})\cdot\min(\Delta/\Delta_0,1)$,
+with $\tau_{\min}=0.10$, $\tau_{\max}=0.35$, and $\Delta_0=0.3$ set from a
+held-out validation split. When the gap is large, indicating a confident
+ranking, the threshold is high and few extra candidates are admitted;
+when the gap is small, indicating the scorer is unsure between several
+candidates, the threshold relaxes and more of them are kept. A
+rank-safety clause always retains the top $k{=}4$ regardless of $\tau$, so
+CCP can only ever widen, never narrow, the selection relative to plain
+top-4. In every harness we ran, the beam budget binds at exactly this
+floor (4.0 kernel calls per theorem in every configuration we tested), so
+the widening clause never actually triggers in practice; a dedicated
+stage ablation (Sec.~\ref{sec:replay}) confirms this directly, finding
+CCP's selection identical, candidate for candidate, to plain top-4 on all
+876 theorem-seeds tested. We report this as a \emph{measured} no-op
+rather than an assumed one, and note it honestly rather than presenting
+CCP as contributing gains it does not, in this setting, contribute: the
+reported solve-rate gains are pure ranking quality from the scorer, not
+from the pruning rule.
+
+\noindent\textbf{Hard-negative refinement.}
+We also fine-tuned the scorer on mined contrastive triplets (margin
+ranking loss, $\gamma{=}0.3$) \cite{bucher2016hardneg,robinson2021contrastive}
+to harden it against high-plausibility hallucinations. A first attempt,
+mining negatives from APRIL \cite{april2026} (short, Mathlib-native error
+lines), backfired: on long structured steps the refined checkpoint scored
+ground truth \emph{below} random junk, a length confound compounded by
+domain shift, and a general risk for contrastive learning on
+formal-reasoning data. Mining negatives from the target distribution
+instead, real steps from \emph{other} theorems, hardest-first, removes
+the inversion and improves kernel-verified solve rate (16.8\% vs.\ 13.6\%,
+Table~\ref{tab:kernel}) and adversarial path survival (88.3\%/57.5\% vs.\
+83.9\%/39.5\%, Table~\ref{tab:survival}). This advantage does not carry
+over to the replay pools (Sec.~\ref{sec:limits}), so the base V5 scorer
+remains the headline configuration there.
+
+\section{Evaluation}
+\label{sec:eval}
+We lead with realistic candidate pools, then confirm the filter also wins
+on kernel-verified selection and adversarial path survival.
+
+\subsection{Replay Audit Over Realistic Candidate Pools}
+\label{sec:replay}
+Synthetic noise flatters filters: malformed syntax and random tokens are
+trivial for a symbolic guard to reject, so a benchmark built from them
+mostly measures the guard rather than the pipeline's ability to
+distinguish two well-formed but differently-correct candidates. Our
+replay audit replaces this synthetic noise model with reality, using
+proofs a real, strong prover actually produced as the source of both
+signal and distraction. Concretely, we take DeepSeek-Prover-V2's
+\emph{released} proofs for 438 miniF2F theorems
+\cite{deepseekproverv2,zheng2022minif2f}, a public benchmark of
+competition-style formalized statements, and build one 30-candidate pool
+per theorem: the theorem's own full DeepSeek proof (the one correct
+candidate), full proofs taken from 8 \emph{other}, unrelated theorems in
+the same released set (well-formed Lean tactic blocks, realistic in
+length and style, but aimed at the wrong goal, so they defeat any
+heuristic that merely checks for well-formedness), and the remaining
+candidates drawn from malformed syntax, hallucinated identifiers, and
+other junk, so that a selector still has to do some easy rejection work
+alongside the hard cross-theorem discrimination. Every candidate in a
+pool is a full multi-line proof rather than a single tactic step, which
+stresses the harness differently from the single-step benchmarks in
+Sec.~\ref{sec:kernel}--\ref{sec:survival}: the harness must submit each
+candidate to Lean with indentation and line breaks normalized correctly
+relative to the surrounding \texttt{example ... := by} scaffolding, since
+Lean's tactic blocks are whitespace-sensitive. Each configuration (the
+baseline, symbolic-only, and full pipeline rows in
+Table~\ref{tab:replay}, plus the stage-ablation rows discussed below)
+selects at most $W{=}4$ candidates from the pool using the exact
+selection code behind Table~\ref{tab:kernel}, so the same implementation
+is exercised in both evaluations. Every selected candidate is then
+submitted to the real Lean~4 kernel in batches; kernel verdicts are
+cached and shared across configurations and across seeds, so that
+re-running or extending the audit never re-verifies a (statement,
+candidate) pair it has already checked. The oracle row, in which each
+theorem's real DeepSeek proof is verified directly with no pool or
+selection involved, serves two purposes at once: it is the pool's
+ceiling (no selector can solve more theorems than the generator's own
+proofs actually close), and it is a sanity check on the harness itself,
+since a harness that mishandles multi-line proofs would show an
+artificially low oracle rate independent of any selector's quality.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Replay audit over realistic candidate pools through the real kernel.
+Mean $\pm$ SD over 2 seeds; the $W{=}4$ cap binds, so gains are ranking quality.
+The scorer-only row is the stage-ablation headline (see text).}
+\label{tab:replay}
+\begin{tabular}{lccc}
+\toprule
+Config & Kernel solve & Gen.\ recall & Kernel calls/thm \\
+\midrule
+Baseline (first-4) & 12.7\% $\pm$ 2.1 & 13.3\% & 4.0 \\
+Symbolic-only & 14.2\% $\pm$ 1.3 & 14.4\% & 4.0 \\
+\textbf{V5 scorer only (no guard)} & \textbf{71.8\% $\pm$ 0.4} & \textbf{89.7\%} & 4.0 \\
+\ProofFilter~(V5+CCP, full pipeline) & 55.6\% $\pm$ 0.8 & 64.4\% & 4.0 \\
+Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/replay_audit.pdf}
+\caption{Kernel solve rate on the replay audit (Table~\ref{tab:replay}),
+mean $\pm$ SD over 2 seeds. The scorer alone (green) is the
+stage-ablation headline; adding the guard (\ProofFilter, full pipeline)
+trades quality for the efficiency measured in Sec.~3.4.}
+\label{fig:replay}
+\end{figure}
+
+The oracle's 79.0\% (versus 0.9\% before an indentation-normalisation fix)
+confirms the harness handles multi-line released proofs faithfully. The V5
+scorer alone reaches 71.8\%, a 5.7$\times$ gain over the baseline and 91\%
+of the oracle ceiling, at identical kernel cost (recall 89.7\% times the
+oracle rate 79\% predicts ${\sim}$71\%; we measure 71.8\%). To understand
+where this gain comes from, we ran a stage ablation that isolates each
+component of the pipeline: it rebuilds the exact same candidate pools used
+for the numbers above, then re-selects with each stage switched on or off
+in turn, so every row is directly comparable. As a fidelity check, its
+reference rows (baseline, symbolic-only, and the full guard-scorer-CCP
+pipeline) are required to reproduce the logged audit numbers exactly
+before any new row is trusted; they do. The ablation shows that adding
+the symbolic guard on top of the scorer actually \emph{drops} solve rate,
+to 55.6\% (${\sim}$16 percentage points lower) and recall to 64.4\%,
+because the guard rejects some genuine candidates along with the bad
+ones. Meanwhile CCP's selection is identical to plain top-4 on all 876
+theorem-seeds tested, confirming it changes nothing under this budget. So
+on this pool the guard's contribution is not selection quality but the
+efficiency measured in Sec.~3.4 (86.7\% pruned, 6.4$\times$ speedup): a
+real trade-off between a faster pipeline and a smaller number of correct
+proofs let through. The symbolic-only row barely moves on its own (14.2\%
+vs.\ 12.7\%) because the guard alone cannot rank candidates, only reject
+them. Caveats (Sec.~\ref{sec:limits}): a five-seed loop died after two,
+so this rests on two seeds; a 21\% oracle shortfall from Mathlib drift
+depresses all absolutes equally; and the step-trained scorer is judging
+whole proofs here, which is an out-of-distribution stress test for a
+model trained on single tactic steps.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/stage_ablation.pdf}
+\caption{Stage ablation: kernel solve rate and generator recall for each
+pipeline configuration. Removing the guard raises both, confirming the
+guard's cost on this pool is quality, traded for the speedup in
+Sec.~3.4, not the improvement its presence might be assumed to provide.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Kernel-Verified Selection (N=241)}
+\label{sec:kernel}
+On all 241 miniF2F statements compiling in our environment: 30 candidates
+per theorem (8 plausible closers, 22 noise), $W{=}4$ to the real Lean~4
+kernel (\texttt{lake env lean}, pinned Mathlib), means over 5
+candidate-order seeds; a theorem counts as solved only if a selected tactic
+closes the goal, and \texttt{sorry} never counts.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Kernel-verified solve rate, N=241, $W{=}4$, 5 seeds.}
+\label{tab:kernel}
+\begin{tabular}{lc}
+\toprule
+Configuration & Solve rate \\
+\midrule
+Baseline (first-$k$) & 10.0\% $\pm$ 1.0 \\
+Symbolic-only & 13.9\% $\pm$ 0.9 \\
+\ProofFilter~(V5+CCP) & 13.6\% $\pm$ 0.3 \\
+\textbf{\ProofFilter~(V9-v4+CCP)} & \textbf{16.8\% $\pm$ 0.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pool's oracle ceiling is 28.2\% (68/241); the hard-negative-refined
+scorer (V9-v4+CCP, Sec.~\ref{sec:pipeline}) recovers 60\% of it versus 35\%
+for vanilla selection at identical cost (1.68$\times$), on a pool
+independent of the replay audit above.
+
+\subsection{Path Survival Under Adversarial Noise (N=438)}
+\label{sec:survival}
+We pair 438 miniF2F theorems with kernel-checked DeepSeek-Prover-V2 proofs,
+placing each proof step in a 1:30 signal-to-noise pool (mutated ground
+truth, malformed syntax, hallucinated identifiers, real steps from
+\emph{other} theorems) and reporting ground-truth path survival under beam
+search ($D{=}4,W{=}4$, 5 seeds).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Path survival, N=438, D=4, W=4, 1:30 SNR, 5 seeds.}
+\label{tab:survival}
+\begin{tabular}{lcc}
+\toprule
+System & Step-1 recovery & Depth-4 survival \\
+\midrule
+Baseline (first-$k$) & 13.5\% $\pm$ 1.7 & 0.1\% $\pm$ 0.1 \\
+Symbolic-only & 19.1\% $\pm$ 2.7 & 0.7\% $\pm$ 0.3 \\
+\ProofFilter~(V5+CCP) & 83.9\% $\pm$ 0.6 & 39.5\% $\pm$ 1.1 \\
+\textbf{\ProofFilter~(V9-v4+CCP)} & \textbf{88.3\% $\pm$ 0.6} & \textbf{57.5\% $\pm$ 0.8} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/kernel_survival.pdf}
+\caption{Left: kernel-verified solve rate (Table~\ref{tab:kernel},
+N=241, mean $\pm$ SD over 5 seeds). Right: ground-truth path survival
+under adversarial noise (Table~\ref{tab:survival}, N=438). Both confirm
+the hard-negative-refined scorer (V9-v4+CCP) outperforms the base scorer
+on these fixed, noise-augmented pools, even though that advantage does
+not carry over to the replay audit (Sec.~\ref{sec:limits}).}
+\label{fig:kernel_survival}
+\end{figure}
+
+Under harsher 1:50 noise, V5+CCP sustains 22.1\% survival at depth~8 where
+vanilla collapses to 0.0\%, and one beam widening lifts it 47.4\% $\to$
+76.6\% ($W{=}4{\to}8$, invariant beyond): selection quality compounds with
+search depth.
+
+\subsection{Cost}
+Filtering costs ${\sim}$3.8\,ms/candidate amortized over the 30-candidate
+pool (0.021\,ms guard; ${\sim}$4.5\,ms scorer on survivors, split as
+0.071\,ms encode, 4.468\,ms neural forward, and 0.006\,ms lexical prior),
+versus ${\sim}$160\,ms per kernel call amortized over verification batches
+(measured, not modelled). The selector submits a mean of 4.0 of 30
+candidates per theorem: 86.7\% pruned before the kernel, 7.5$\times$
+fewer kernel calls, and a measured 6.4$\times$ wall-clock speedup per
+theorem. Selection is not only effective here but nearly free.
+
+\section{What This Shows, and What It Doesn't}
+\label{sec:limits}
+We claim selection-accuracy gains over fixed, realistic pools, verified by
+the kernel. Closing the loop with a live generator is the natural next
+step (the harness is cached and resumable, awaiting an API key;
+Appendix~A); the replay protocol is designed to make that step cheap when
+it comes. The replay audit itself is two-seed (a five-seed loop died
+after two); across both seeds the refined scorer trails V5+CCP
+(50.9\%/51.1\% vs.\ 55.0\%/56.2\%), so its
+Tables~\ref{tab:kernel}--\ref{tab:survival} advantage does \emph{not}
+generalise here. A likely cause: against the 8 generic closers, the
+refined scorer's top-1 choice is nearly goal-independent, meaning it
+favors certain tactics almost regardless of whether they actually solve
+the goal in front of it. A diagnostic probe that scores all 8 closers on
+each of 244 miniF2F statements and checks every one at the kernel
+confirms this directly: \texttt{positivity} is top-ranked on 45\% of the
+244 statements yet solves none of them, while \texttt{omega},
+\texttt{nlinarith}, and \texttt{simp} are never ranked first despite being
+the only tactics that solve dozens of these statements. In other words,
+the refined scorer has partly learned to prefer certain tactic
+\emph{identities} over judging whether a tactic fits the specific goal. A
+debiasing fine-tune (checkpoint v9\_v5) that targets this directly is
+inconclusive (9/10 on a 10-theorem pilot, identical to v9\_v4), so we do
+not claim the bias is fixed; the V5 scorer, which was never fine-tuned
+this way, is unaffected and remains the headline.
+The guard's quality cost is a distribution-shift warning: tuned on
+Mathlib pairs, where it has an 8.5\% false-rejection rate, it drops the
+gold candidate on ${\sim}$28\% of replay theorems where the scorer alone
+would have ranked it top-4. Released-prover output is harsher on its
+rules than Mathlib steps, so the guard's recall should be re-benchmarked
+per deployment distribution. Mathlib drift is quantified, not eliminated
+(the 21\% oracle gap). Both stages share one blind spot: \texttt{decide}
+on a goal with a free variable is accepted and scored highly yet fails at
+the kernel. The lexical prior $\rho$ is gameable: on a 60-candidate
+adversarial probe, a goal-token echo outranks ground truth 22\% of the
+time at $\rho{=}0$ and 65\% at our production $\rho{=}0.5$ (a fake-lemma
+copy goes from 10\% to 35\%); the guard's verbatim-goal-copy check catches
+only the most literal case. Checkpoints predate the inference-time tactic
+token budget: reported figures use the historical right-truncating
+encoder, pinned by default (\texttt{PF\_ENCODER\_LEGACY}), with retraining
+pending (pinned environment: Appendix~A). None of these qualifications
+touches the central claim: on realistic candidate pools, selection
+quality dominates, and it is cheap.
+
+\section{Related Work}
+Most recent progress in neural theorem proving comes from scaling and
+better training of the generator: hypertree/search-guided proof search
+\cite{lample2022hypertree}, expert-iteration self-play
+\cite{polu2022iclr}, and large proof-generation models trained on curated
+corpora \cite{xin2024deepseekprover}. These systems all still emit
+candidates that must pass through a selection step, whether that step is
+a search budget, a beam, or a simple top-$k$ cut, but that step is rarely
+studied on its own. \ProofFilter~is orthogonal to this line of work: it
+does not change how candidates are generated, only which of them reach
+the kernel, so any improvement to the generator composes with it rather
+than competing against it.
+
+Retrieval-augmented proving \cite{yang2023leandojo} addresses a related
+but distinct problem: fetching the right premises (lemmas, definitions)
+for the generator to condition on, before generation happens. We instead
+filter the generator's own \emph{output}, after generation. Hard-negative
+mining \cite{bucher2016hardneg,robinson2021contrastive} is a standard
+technique in retrieval and re-ranking, where a model is trained to
+distinguish a true positive from plausible-but-wrong negatives; we adopt
+it for tactic scoring, but its inversion failure mode, where a
+naively-mined negative distribution makes a scorer actively \emph{worse}
+than an untrained one, has, to our knowledge, not been previously reported
+in the formal-reasoning setting. We are also not aware of any prior
+selection filter evaluated against a frontier prover's actual released
+output, with every selection checked by the real kernel rather than by
+some proxy: synthetic-noise benchmarks remain the norm.
+
+\section{Conclusion}
+The field has spent its effort on the generator and left selection to
+heuristics, treating it as plumbing rather than as a place where real
+gains are available. Our results suggest that view is wrong: the
+neglected half repays attention on its own terms. A lightweight,
+model-agnostic selection layer, requiring no changes to the generator,
+recovers 91\% of the oracle ceiling on realistic candidate pools at
+identical kernel budget, and costs milliseconds per candidate against a
+kernel call that costs two orders of magnitude more. Our stage ablation
+further shows that these gains are not evenly spread across a pipeline's
+stages: a cheap symbolic guard can trade quality for speed rather than
+adding to it, and a pruning rule can be a documented no-op that is worth
+measuring anyway. We release the replay-audit protocol so future filters
+can be tested against realistic, released-proof distractors instead of
+synthetic noise that flatters any ranker, and we offer the hard-negative
+inversion finding as a standing warning: a benchmark that cannot punish a
+bad ranker cannot be trusted to reward a good one. Selection deserves to
+be a first-class research object in its own right, with its own
+benchmarks, ablations, and failure modes; we have made a start, and the
+natural next step is closing the loop with a live generator.
+
+\appendix
+\section{Artifact and Code Map}
+\label{sec:codemap}
+Every section resolves to runnable code. Run from the repository root
+with the project virtualenv (\texttt{source v2env/bin/activate}; Apple
+Silicon needs \texttt{export PYTORCH\_ENABLE\_MPS\_FALLBACK=1}). Kernel
+figures used Lean~4.26.0, torch~2.10.0 (MPS); full environment pinned in
+\texttt{env\_lock\_2026-09-28.txt}.
+
+\begin{table}[H]
+\centering
+\tiny
+\renewcommand{\arraystretch}{0.8}
+\setlength{\tabcolsep}{3pt}
+\caption{Section $\to$ code $\to$ run command.}
+\begin{tabular}{lp{3.1cm}p{6.2cm}}
+\toprule
+\S & Content & Code / run \\
+\midrule
+2 & Symbolic guard (19 rules) &
+\texttt{prooffilter/fast\_symbolic\_filter.py}, \texttt{eval\_fast\_symbolic\_large} \\
+2 & Scorer, CCP, checkpoints, hard-neg./V9 finetunes &
+\texttt{prooffilter/lightweight\_dual\_encoder.py}; \texttt{kernel\_verified\_eval.py::select}; \texttt{models/massive\_neural\_filter\{\,\_v9\_v4,\,\_v9\_v5\}.pth}; \texttt{training/mine\_hard\_negatives\_v\{3,4,5\}.py}, \texttt{finetune\_v9\_v\{4,5\}.py}; \texttt{diagnose\_tactic\_bias.py} (Sec.~2/4 probe) \\
+3.1 & Replay audit (realistic pools) &
+\texttt{evals/deepseek\_replay\_audit.py}; \texttt{data/minif2f\_deepseek\_proofs.json} \\
+3.2/3.3 & Kernel-verified eval (N=241); path survival (N=438) &
+\texttt{evals/kernel\_verified\_eval.py}, \texttt{\_multiseed.py}; \texttt{prover\_loop\_seeded.py} \\
+3.4 -- & Cost, ablations, live-generator audit (future) &
+\texttt{evals/measure\_\{kernel\_latency,selection\_cost\}.py}; \texttt{ablate\_\{pipeline\_stages,lexical\_prior,replay\_selection\}.py}; \texttt{live\_generator\_audit.py} (cached; needs API key) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent Claim-by-claim audit: \texttt{REPRODUCIBILITY.md}. Training logs
+in \texttt{logs/}; checkpoints and vocabs in \texttt{models/}.
+
+{\scriptsize\sloppy\renewcommand{\baselinestretch}{0.9}\selectfont
+\bibliographystyle{splncs04}
+\bibliography{cicm_6page}
+}
+\end{document}

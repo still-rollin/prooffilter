@@ -26,8 +26,8 @@ plt.rcParams.update({
 # ---------------------------------------------------------------------------
 labels = ["Baseline\n(first-4)", "Symbolic-\nonly", "V5 scorer\nonly",
           "ProofFilter\n(V5+CCP)", "Oracle\n(ceiling)"]
-solve = [12.7, 14.2, 71.8, 55.6, 79.0]
-err = [2.1, 1.3, 0.4, 0.8, 0.0]
+solve = [12.1, 14.4, 71.8, 55.8, 79.0]
+err = [1.8, 1.0, 0.3, 0.7, 0.0]
 colors = ["#9e9e9e", "#9e9e9e", "#1b5e20", "#2e7d32", "#455a64"]
 
 fig, ax = plt.subplots(figsize=(6.0, 3.2))
@@ -42,7 +42,7 @@ ax.set_ylabel("Kernel solve rate")
 ax.set_ylim(0, 90)
 ax.yaxis.set_major_formatter(lambda v, _: f"{int(v)}%")
 ax.set_title("Replay audit: solve rate on realistic candidate pools\n"
-              "(mean over 2 seeds, error bars = SD)", fontsize=10)
+              "(mean over 3 seeds, error bars = SD)", fontsize=10)
 fig.tight_layout()
 fig.savefig(os.path.join(OUT, "replay_audit.pdf"))
 plt.close(fig)
@@ -52,8 +52,8 @@ plt.close(fig)
 # ---------------------------------------------------------------------------
 configs = ["Baseline", "Symbolic-\nonly", "V5 scorer\nonly\n(no guard)",
            "Guard +\nscorer\n(=CCP)"]
-kernel_solve = [12.7, 14.2, 71.8, 55.6]
-gen_recall = [13.3, 14.4, 89.7, 64.4]
+kernel_solve = [12.1, 14.4, 71.8, 55.8]
+gen_recall = [13.2, 15.1, 89.6, 64.6]
 
 fig, ax = plt.subplots(figsize=(6.2, 3.4))
 xw = np.arange(len(configs))

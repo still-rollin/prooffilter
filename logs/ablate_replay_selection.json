@@ -1,7 +1,8 @@
 {
   "seeds": [
     0,
-    1
+    1,
+    2
   ],
   "rules": {
     "0": {
@@ -89,8 +90,51 @@
         "n": 438
       },
       "ccp_vs_plain_top4_agreement": "438/438"
+    },
+    "2": {
+      "baseline": {
+        "solve_pct": 11.0,
+        "recall_pct": 13.2,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 48,
+        "n": 438
+      },
+      "symbolic_only": {
+        "solve_pct": 14.8,
+        "recall_pct": 16.4,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 65,
+        "n": 438
+      },
+      "ccp_v5": {
+        "solve_pct": 56.2,
+        "recall_pct": 65.1,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 246,
+        "n": 438
+      },
+      "scorer_only_v5": {
+        "solve_pct": 71.9,
+        "recall_pct": 89.5,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 315,
+        "n": 438
+      },
+      "guard_scorer_top4": {
+        "solve_pct": 56.2,
+        "recall_pct": 65.1,
+        "calls_per_thm": 4.0,
+        "coverage_pct": 100.0,
+        "solves": 246,
+        "n": 438
+      },
+      "ccp_vs_plain_top4_agreement": "438/438"
     }
   },
-  "elapsed_s": 2670.9,
+  "elapsed_s": 1802.2,
   "note": "reference rows must match logs/replay_seed{0,1}.log exactly; scorer_only_v5 isolates the guard's value-add; guard_scorer_top4 checks the documented CCP no-op."
 }

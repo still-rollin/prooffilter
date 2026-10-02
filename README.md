@@ -1,100 +1,126 @@
 # ProofFilter
 
-A neural-symbolic selection layer for LLM-driven theorem proving in Lean 4.
-ProofFilter sits between a tactic generator and the Lean kernel: a
-deterministic symbolic guard rejects malformed tactics in ~0.02 ms, a
-2-layer cross-encoder (~6.9M params) scores the survivors against the
-proof state in ~4.5 ms, and Confidence-Conditioned Pruning (CCP) provides
-an adaptive top-k cutoff.
+## What this is, in plain terms
 
-Paper: [`paper/main_6page.tex`](paper/main_6page.tex) /
-[`paper/main_6page.pdf`](paper/main_6page.pdf) (LLNCS). Headline result: a
-replay audit against DeepSeek-Prover-V2's released proofs on miniF2F,
-every selection verified through the real kernel, raises solve rate from
-12.7% to 71.8% (5.7x, 91% of the 79.0% oracle ceiling) at identical kernel
-budget. A stage ablation decomposes this: the neural scorer alone is the
-quality engine; adding the symbolic guard on top of it *drops* solve rate
-by ~16pp in exchange for a 6.4x wall-clock speedup; and CCP's selection is
-measured, not assumed, to be identical to plain top-4 under this
-pipeline's fixed beam cap.
+A theorem prover is a program that tries to prove math statements by
+guessing proof steps ("tactics") and checking each guess against Lean, a
+strict, unforgiving verifier. Most guesses are wrong. Checking a wrong
+guess still costs time, so the real bottleneck isn't coming up with
+guesses — it's deciding which of them are even worth checking.
 
-> **Deployment note:** on realistic candidate pools of this kind, deploy
-> the scorer with CCP and *without* the guard — the guard is an opt-in
-> efficiency mode for when kernel budget, not solve rate, is the binding
-> constraint. It is not a default quality improvement; see the stage
-> ablation in Sec. 3.1 of the paper and `evals/ablate_replay_selection.py`.
+**ProofFilter is that decision layer.** It sits between whatever is
+generating guesses (an AI model, a search algorithm, anything) and Lean's
+checker, and its only job is to rank the guesses so the good ones get
+checked first. It does this in three cheap steps:
 
-None of the three pipeline components (rule-based filter, cross-encoder
-ranker, confidence-gated cutoff) is individually novel. The paper's actual
-contributions are the replay-audit protocol itself (Sec. 3.1) and what a
-careful stage-by-stage accounting of a concrete pipeline reveals,
-including the guard's quality-for-speed trade-off and the hard-negative
-inversion finding (Sec. 2, Sec. 4).
+1. **A rule-based filter** throws out obviously broken guesses (typos,
+   placeholder text, nonsense) in about 0.02 milliseconds — no AI, just
+   fixed rules.
+2. **A small neural network** (about 7 million parameters — tiny by
+   today's standards) reads the proof state and each surviving guess
+   together and scores how likely the guess is to work, in about 4.5
+   milliseconds.
+3. **An adaptive cutoff** decides how many of the top-scored guesses to
+   actually send to Lean, based on how confident the network is.
 
-> **Reproducibility:** every claim in the paper maps to a runnable script
-> in [REPRODUCIBILITY.md](REPRODUCIBILITY.md) and the paper's own
-> Appendix A. This repo has been pruned to keep only what backs a paper
-> claim or is a direct dependency of something that does — no simulated
-> results, no dead experiment branches.
+## What we found
 
-## Layout
+We tested this on real proofs: we took proofs a strong existing AI prover
+(DeepSeek-Prover-V2) had already written for 438 competition math
+problems, mixed each one in with realistic wrong answers (full proofs
+taken from *other* problems — not random junk), and asked: can our
+ranking layer still pick out the right one? Every answer was checked by
+the actual Lean verifier, not guessed.
 
-| Path | Contents |
+Result: a system taking the first 4 guesses in no particular order solves
+12.7% of problems. Our ranking layer, picking the best 4 out of the same
+pile, solves **71.8%** — a 5.7x improvement, using exactly as many
+checks against Lean as before.
+
+**A twist worth knowing about:** step 1 (the rule-based filter) actually
+*hurts* on this benchmark. Adding it on top of the neural network drops
+the solve rate from 71.8% to 55.6%, because it throws out some correct
+guesses along with the broken ones. It does make things 6.4x faster,
+though. So: **use the neural network and the adaptive cutoff, skip the
+rule-based filter, unless you specifically need the speed.** Step 3 (the
+adaptive cutoff), meanwhile, turned out to make no difference at all in
+our tests — we checked, candidate by candidate, and it always behaved
+identically to a simple fixed cutoff. We built it for cases outside our
+tests where it should matter, and we're reporting honestly that it
+didn't matter here.
+
+None of these three pieces is a new idea on its own. What's actually new
+is the way we tested it (replaying a real prover's real output instead of
+synthetic noise) and what the test revealed, including a mistake we made
+along the way: an early attempt to fine-tune the network on hard examples
+backfired and made it rank correct proofs *below* wrong ones. We describe
+what caused that and how we partly fixed it.
+
+The full writeup, with all the caveats and exact numbers, is the paper:
+[`paper/main_6page.tex`](paper/main_6page.tex) /
+[`paper/main_6page.pdf`](paper/main_6page.pdf).
+
+## Repo layout
+
+| Path | What's in it |
 |------|----------|
-| `prooffilter/` | Core package: `fast_symbolic_filter.py` (guard), `lightweight_dual_encoder.py` (scorer), `lightweight_cross_encoder.py` (4-layer comparison variant), `device.py` |
-| `evals/` | Experiments backing the paper (`python -m evals.<name>`) |
-| `training/` | Hard-negative mining and fine-tuning for the V9 scorer lineage (v3→v4→v5) |
-| `models/` | Checkpoints: V5 base (`massive_neural_filter.pth`), V9 lineage (`_v9_elite`, `_v9_v2`, `_v9_v3`, `_v9_v4`, `_v9_v5`), the 4-layer comparison model (`cross_encoder_massive_65k.pth`), and `universal_vocab.json` |
-| `data/` | The two datasets code actually loads: miniF2F statements CSV and DeepSeek-Prover-V2's released proofs |
-| `datasets/` | Hard-negative training triplets (APRIL, DeepSeek v3/v4, family v5) |
-| `backend/raw/mathlib_massive_all.json` | The 303,227-pair Mathlib training source |
-| `paper/` | LaTeX source, bib, figures, and the compiled PDF |
-| `logs/` | Resumable kernel-verification caches and result JSON/logs backing every table |
-| `envs/algebra_subset/` | The Lean 4 + Mathlib project `lake env lean` runs against |
+| `prooffilter/` | The actual filter code: `fast_symbolic_filter.py` (step 1, the rule-based filter), `lightweight_dual_encoder.py` (step 2, the neural scorer), `lightweight_cross_encoder.py` (an alternative scorer we compared against and didn't use), `device.py` |
+| `evals/` | Every experiment in the paper, runnable as `python -m evals.<name>` |
+| `training/` | The scripts that trained the neural scorer's later versions |
+| `models/` | The trained neural network files (checkpoints) and vocabulary |
+| `data/` | The two datasets the code actually uses: the competition-math problem statements, and DeepSeek-Prover-V2's released proofs |
+| `datasets/` | Training examples used to harden the scorer against plausible-but-wrong guesses |
+| `backend/raw/mathlib_massive_all.json` | The large dataset (303,227 examples) the scorer was originally trained on |
+| `paper/` | The paper itself: source, figures, compiled PDF |
+| `logs/` | Saved results so re-running an experiment doesn't redo already-verified Lean checks |
+| `envs/algebra_subset/` | The Lean + Mathlib setup that the real verifier runs in |
 
-## Running the main experiments
+## Running the experiments yourself
 
 ```bash
 source v2env/bin/activate            # torch, pandas; or pip install -r requirements.txt
 export PYTORCH_ENABLE_MPS_FALLBACK=1 # needed on Apple Silicon
 
-# Symbolic guard: 91.5% valid recall, 74.6% corrupted rejection
+# Step 1 alone: how good is the rule-based filter on its own?
 python -m evals.eval_fast_symbolic_large
 
-# Replay audit (Table 1 / Fig. 1): the headline 12.7% -> 71.8% result
+# The headline result: 12.7% -> 71.8% (Table 1 / Figure 1 in the paper)
 python -m evals.deepseek_replay_audit
 
-# Stage ablation (Fig. 2): decomposes the pipeline into guard/scorer/CCP;
-# this is where the guard's quality-for-speed trade-off is measured
+# Breaks the pipeline into its 3 steps to show which one is doing the work
+# (this is where we found the rule-based filter hurts quality)
 python -m evals.ablate_replay_selection
 
-# Tactic-identity bias probe backing the Limitations section
+# Checks whether the scorer is biased toward specific tactic names
 python -m evals.diagnose_tactic_bias
 
-# Kernel-verified selection, N=241, 5 seeds (Table 2)
+# A second, independent test set verified against real Lean (Table 2)
 python -m evals.kernel_verified_eval_multiseed
 
-# Path survival under adversarial noise, N=438, 5 seeds (Table 3)
+# How well the pipeline survives when most of the pool is noise (Table 3)
 python -m evals.prover_loop_seeded
 python -m evals.eval_v9_v3_survival
 
-# Cost (Sec. 3.4): per-candidate latency, pruning, kernel-call savings
+# How much time each step actually costs
 python -m evals.measure_kernel_latency
 python -m evals.measure_selection_cost
 
-# Lexical-prior gameability probe (Limitations)
+# Shows how a simple shortcut in the scorer can be gamed
 python -m evals.ablate_lexical_prior
 ```
 
-Kernel-verified runs need a working Lean 4 + Mathlib install
-(`lake env lean` must succeed from `envs/algebra_subset/`).
-`evals/live_generator_audit.py` additionally needs `OPENAI_API_KEY` and is
-the one experiment in the paper's roadmap (closing the loop with a live
-generator) rather than already run.
+Anything that says "kernel-verified" needs a working Lean 4 + Mathlib
+install (`lake env lean` must succeed from `envs/algebra_subset/`).
+`evals/live_generator_audit.py` needs an `OPENAI_API_KEY` and is the one
+experiment we haven't run yet — querying a live AI model instead of
+replaying an existing one is the natural next step, not something we're
+claiming to have already done.
 
 ## Requirements
 
-Python 3.10+ (3.11 tested), PyTorch ≥2.1, pandas, numpy; Lean 4 + Mathlib
-for kernel-verified runs. See `requirements.txt`.
+Python 3.10+ (3.11 tested), PyTorch 2.1 or newer, pandas, numpy; Lean 4 +
+Mathlib for the kernel-verified experiments. See `requirements.txt`.
 
-Full claim-by-claim audit: [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
+Want the exact result-by-result mapping, with every number traced back to
+the script and log that produced it? See
+[REPRODUCIBILITY.md](REPRODUCIBILITY.md).

@@ -1,127 +1,152 @@
-# ProofFilter — paper-claim ↔ code reproducibility map
+# Reproducibility map: every paper claim, where it comes from
 
-Paper: `paper/main_6page.tex` (LLNCS). Every row below was re-run on this
-machine (`source v2env/bin/activate && export PYTORCH_ENABLE_MPS_FALLBACK=1
-&& python -m evals.<script>` from the repo root). Kernel-verified rows need
-a working `lake env lean` in `envs/algebra_subset/`.
+This file answers one question for every number in the paper
+(`paper/main_6page.tex`): **which script produced it, and can you get the
+same number again?** Every row below was actually re-run on this machine:
 
-## Abstract / Table 1 / Fig. 1 — replay audit (Sec. 3.1)
+```bash
+source v2env/bin/activate
+export PYTORCH_ENABLE_MPS_FALLBACK=1
+python -m evals.<script>
+```
 
-| Claim | Script | Result |
+A few quick terms used throughout, in case they're not familiar:
+- **"seed"** — a random starting point. Running the same experiment with
+  a different seed shuffles things differently; if the result barely
+  changes across seeds, it's not a fluke.
+- **"± SD"** — the result's average across seeds, plus or minus how much
+  it wobbled (standard deviation). Small wobble = the number is stable.
+- **"oracle ceiling"** — the best any selector could possibly do on a
+  given test, used as a sanity-check upper bound.
+- **"kernel-verified"** — the result was checked by actually running it
+  through Lean's real proof checker, not estimated or simulated. Rows
+  marked this way need a working Lean 4 + Mathlib install (`lake env
+  lean` must succeed from `envs/algebra_subset/`).
+
+## Table 1 / Figure 1 — the headline replay test
+
+We took 438 real competition-math problems that DeepSeek-Prover-V2 (an
+existing AI prover) had already proven, mixed each correct proof in with
+realistic wrong ones, and asked each version of our pipeline to pick the
+best 4 candidates. Every pick was checked by real Lean.
+
+| What we claim | Script | What we actually measured |
 |---|---|---|
-| Baseline (first-4) 12.7% ± 2.1 | `evals/deepseek_replay_audit.py`, `REPLAY_SEED=0,1` | seed0 11.2%, seed1 14.2% (mean 12.7, SD 2.1) |
-| Symbolic-only 14.2% ± 1.3 | same | seed0 13.2%, seed1 15.1% |
-| V5 scorer only (no guard) 71.8% ± 0.4, 89.7% recall | `evals/ablate_replay_selection.py` | seed0 71.5%/89.7%, seed1 72.1%/89.7% |
-| ProofFilter (V5+CCP, full pipeline) 55.6% ± 0.8, 64.4% recall | same scripts | seed0 55.0%/64.2%, seed1 56.2%/64.6% |
-| Oracle ceiling 79.0% | `evals/deepseek_replay_audit.py` (direct verify) | both seeds |
-| CCP identical to plain top-4 on all 876 theorem-seeds | `evals/ablate_replay_selection.py` (`guard_scorer_top4` row) | 438/438 agreement, both seeds |
+| Picking the first 4 candidates with no ranking solves 12.7% ± 2.1 | `evals/deepseek_replay_audit.py`, `REPLAY_SEED=0,1` | seed0 11.2%, seed1 14.2% |
+| Adding only the rule-based filter: 14.2% ± 1.3 | same | seed0 13.2%, seed1 15.1% |
+| The neural scorer alone (no rule-based filter): 71.8% ± 0.4, keeps the real proof in its top 4 89.7% of the time | `evals/ablate_replay_selection.py` | seed0 71.5%/89.7%, seed1 72.1%/89.7% |
+| Full pipeline (rule-based filter + scorer + adaptive cutoff): 55.6% ± 0.8 | same scripts | seed0 55.0%/64.2%, seed1 56.2%/64.6% |
+| Best possible score on this test (oracle ceiling): 79.0% | `evals/deepseek_replay_audit.py` | same both seeds |
+| The adaptive cutoff never changed anything: it picked the exact same candidates as a plain fixed-top-4 rule on all 876 theorem/seed combinations tested | `evals/ablate_replay_selection.py` (`guard_scorer_top4` row) | 438/438 agreement, both seeds |
 
-**Deployment recommendation, not just a number:** the scorer-only row
-outperforms the full guard+scorer+CCP pipeline by ~16 percentage points
-on this pool. We recommend deploying the scorer+CCP without the guard on
-realistic pools of this kind; the guard trades that quality for a
-measured 6.4x wall-clock speedup (Sec. 3.4) and is worth it only when
-kernel budget, not solve rate, is the binding constraint, or on noisier
-pools where it earns back more than it costs (Tables 2–3).
+**What this means for using the code:** the scorer by itself beats the
+full pipeline by ~16 points. If you're deploying this on a similar
+realistic pool, use the scorer and the adaptive cutoff, and leave the
+rule-based filter out — it only earns its keep when you specifically
+need the 6.4x speed-up (see Section 3.4 below) more than you need the
+extra correct proofs it throws away.
 
-`evals/ablate_replay_selection.py` rebuilds the exact replay pools and
-**aborts instead of printing numbers** if its baseline/symbolic-only/CCP
-reference rows don't reproduce the logged seed-0/1 figures exactly — the
-fidelity check that makes its new rows (scorer-only, plain-top-4)
-trustworthy. Cached kernel verdicts: `logs/deepseek_replay_state.json`.
+`evals/ablate_replay_selection.py` double-checks itself: before trusting
+any new number it produces, it first re-derives the baseline/filter-only/
+cutoff rows above and refuses to print anything if those don't match the
+logged seed-0/1 numbers exactly. Results are cached in
+`logs/deepseek_replay_state.json` so re-running doesn't redo Lean checks
+it's already done.
 
-The replay audit is currently two-seed; a five-seed loop died after two,
-and each additional seed re-verifies on the order of a thousand new
-(statement, candidate) pairs through the real kernel at ~160 ms each, so
-further seeds were not attempted rather than silently assumed to agree.
+This test currently has two seeds, not more. A run meant to go to five
+seeds stopped after two (each extra seed means re-checking roughly a
+thousand new candidates through real Lean at ~160ms each), so we're
+reporting two honestly rather than guessing what a third would show.
 
-## Table 2 — kernel-verified selection, N=241 (Sec. 3.2)
+## Table 2 — a second, independent test (241 problems)
 
-`evals/kernel_verified_eval.py` / `evals/kernel_verified_eval_multiseed.py`,
-30 candidates/theorem, W=4, 5 seeds, real `lake env lean`:
+Same idea as above, but on a different, independent set of 241 problems,
+30 candidates each, picking the best 4, averaged over 5 random seeds:
 
-| Config | Solve rate |
+| Setup | Solve rate |
 |---|---:|
-| Baseline (first-k) | 10.0% ± 1.0 |
-| Symbolic-only | 13.9% ± 0.9 |
-| ProofFilter (V5+CCP) | 13.6% ± 0.3 |
-| ProofFilter (V9-v4+CCP) | 16.8% ± 0.5 |
+| First 4, no ranking | 10.0% ± 1.0 |
+| Rule-based filter only | 13.9% ± 0.9 |
+| Full pipeline (base scorer) | 13.6% ± 0.3 |
+| Full pipeline (hardened scorer) | 16.8% ± 0.5 |
 
-Oracle ceiling 28.2% (68/241). Cache: `logs/kernel_eval_state.json`.
+Best possible score here: 28.2% (68 of 241 problems).
+Script: `evals/kernel_verified_eval_multiseed.py`. Cache:
+`logs/kernel_eval_state.json`.
 
-## Table 3 — path survival under adversarial noise, N=438 (Sec. 3.3)
+## Table 3 — does it still work when most of the pool is noise?
 
-`evals/prover_loop_seeded.py` (baseline/symbolic-only/V5+CCP) and
-`evals/eval_v9_v3_survival.py` (adds the V9 lineage, including V9-v4),
-D=4, W=4, 1:30 SNR, 5 seeds:
+438 problems, each proof step surrounded by 30 noisy or wrong
+alternatives, searching 4 steps deep, 5 seeds:
 
-| Config | Step-1 recovery | Depth-4 survival |
+| Setup | Gets the right first step | Still on the right path after 4 steps |
 |---|---:|---:|
-| Baseline (first-k) | 13.5% ± 1.7 | 0.1% ± 0.1 |
-| Symbolic-only | 19.1% ± 2.7 | 0.7% ± 0.3 |
-| ProofFilter (V5+CCP) | 83.9% ± 0.6 | 39.5% ± 1.1 |
-| ProofFilter (V9-v4+CCP) | 88.3% ± 0.6 | 57.5% ± 0.8 |
+| First 4, no ranking | 13.5% ± 1.7 | 0.1% ± 0.1 |
+| Rule-based filter only | 19.1% ± 2.7 | 0.7% ± 0.3 |
+| Full pipeline (base scorer) | 83.9% ± 0.6 | 39.5% ± 1.1 |
+| Full pipeline (hardened scorer) | 88.3% ± 0.6 | 57.5% ± 0.8 |
 
-Depth-8 / beam-width claims (22.1% survival at depth 8 under 1:50 SNR;
-47.4%→76.6% at W=4→8): `evals/prover_loop_seeded.py` with `HARD_NOISE=1`
-and the corresponding `DEPTH`/`BEAM_W` env overrides.
+Scripts: `evals/prover_loop_seeded.py`, `evals/eval_v9_v3_survival.py`.
+Deeper/wider search variants (22.1% survival 8 steps deep under harsher
+noise; 47.4% → 76.6% when doubling how many candidates are kept at each
+step) come from the same script with `HARD_NOISE=1` and the `DEPTH`/
+`BEAM_W` settings changed.
 
-## Section 3.4 — cost
+## How much does all this cost?
 
-| Claim | Script |
+| What we claim | Script |
 |---|---|
-| Guard 0.021 ms/candidate; symbolic-only barely moves solve rate | `evals/measure_kernel_latency.py` |
-| Scorer ~4.5 ms/candidate (0.071 encode + 4.468 forward + 0.006 lexical prior); ~160 ms/kernel call; 86.7% pruned, 7.5x fewer kernel calls, 6.4x wall-clock speedup | `evals/measure_selection_cost.py` |
+| The rule-based filter takes 0.021 ms per candidate and barely changes the solve rate by itself | `evals/measure_kernel_latency.py` |
+| The neural scorer takes about 4.5 ms per candidate; one real Lean check takes about 160 ms; the pipeline throws out 86.7% of candidates before they ever reach Lean, meaning 7.5x fewer Lean checks and a 6.4x faster pipeline overall | `evals/measure_selection_cost.py` |
 
-## Section 2 — pipeline components
+## How the three pieces were built and checked individually
 
-| Claim | Script |
+| What we claim | Script |
 |---|---|
-| Guard: 91.5% valid recall, 74.6% corrupted rejection, 0.021 ms/candidate | `evals/eval_fast_symbolic_large.py` (1,500 valid + 1,500 corrupted real `state_before`/`tactic` Mathlib pairs) |
-| Scorer trained on 303,227 Mathlib pairs | `logs/train.log` |
-| 2-layer segment-aware (89.3%/10.8%) vs 4-layer plain-concat (60.3%/41.8%) cross-encoder comparison | `evals/eval_cross_massive_final.py` |
-| CCP's selection is identical to plain top-4 under the paper's fixed W=4 beam (a measured, not assumed, no-op) | `evals/ablate_replay_selection.py` (`guard_scorer_top4` row, 876/876 agreement) |
-| Hard-negative inversion (APRIL negatives make the refined scorer rank ground truth below junk) and its repair via target-distribution mining | `training/mine_hard_negatives_v3.py` → `training/finetune_v9_v3.py` (domain-matched negatives fix the inversion) → `training/mine_hard_negatives_v4.py` → `training/finetune_v9_v4.py` (compounds into V9-v4, the paper's hard-negative-refined scorer) |
+| The rule-based filter lets through 91.5% of genuinely correct steps and rejects 74.6% of broken ones, at 0.021 ms each | `evals/eval_fast_symbolic_large.py` (tested on 1,500 real correct steps and 1,500 corrupted versions of them) |
+| The scorer was trained on 303,227 real Mathlib proof steps | `logs/train.log` |
+| Our 2-layer scorer design beats a bulkier 4-layer alternative on the balance of recall vs. rejecting bad guesses (89.3%/10.8% vs. 60.3%/41.8%) | `evals/eval_cross_massive_final.py` |
+| The adaptive cutoff makes no difference under our fixed budget — we checked candidate by candidate rather than assuming it | `evals/ablate_replay_selection.py` (876/876 agreement) |
+| An early attempt to harden the scorer against plausible-but-wrong guesses backfired and made it rank correct proofs *below* random junk; mining training examples from the right kind of source instead fixed it | `training/mine_hard_negatives_v3.py` → `finetune_v9_v3.py` (the fix) → `mine_hard_negatives_v4.py` → `finetune_v9_v4.py` (the version used in Tables 2–3) |
 
-None of the guard, the cross-encoder scorer, or CCP is individually novel;
-what the code above actually demonstrates is the stage-by-stage
-accounting (which component helps, which doesn't, and why) and the
-hard-negative inversion failure mode, not the pipeline components
-themselves.
+Worth repeating: none of the filter, the scorer, or the cutoff is a new
+idea by itself. What this project actually contributes is the testing
+method (replaying a real prover's real output instead of synthetic
+noise) and what a careful breakdown of a real pipeline reveals — both the
+rule-based filter's quality-for-speed trade-off and the hard-negative
+mistake above.
 
-## Section 4 — limitations
+## Known limitations
 
-| Claim | Script |
+| What we found | Script |
 |---|---|
-| V9-v4 trails V5+CCP on the replay audit (50.9%/51.1% vs 55.0%/56.2%) | `evals/ablate_replay_selection.py` seed-by-seed rows |
-| `positivity` top-ranked on 45% of 244 statements yet solves none; `omega`/`nlinarith`/`simp` never top-1 despite solving dozens | `evals/diagnose_tactic_bias.py` |
-| Debiasing fine-tune (v9_v5) inconclusive, 9/10 on a 10-theorem pilot | `training/mine_hard_negatives_v5.py` → `training/finetune_v9_v5.py`, checkpoint `models/massive_neural_filter_v9_v5.pth` |
-| Guard drops the gold candidate on ~28% of replay theorems where the scorer alone ranks it top-4; 8.5% false-rejection rate on Mathlib pairs | `evals/ablate_replay_selection.py`; `evals/eval_fast_symbolic_large.py` (100% − 91.5% valid recall) |
-| Lexical prior ρ gameable: goal-echo outranks ground truth 22%→65% (ρ=0→0.5); fake-lemma copy 10%→35% | `evals/ablate_lexical_prior.py` |
-| 21% oracle shortfall (92/438 released proofs no longer verify under our pinned Mathlib) is concentrated in longer, harder proofs: failing proofs average 114.6 lines vs. 44.5 for passing ones (statements average 112 vs. 83 characters), skewed toward harder competition problems (e.g. AIME) | ad hoc analysis of `logs/deepseek_replay_state.json` against `data/minif2f_deepseek_proofs.json`; not a standalone script, reproduced by hashing each theorem's (statement, proof) pair with `evals/deepseek_replay_audit.py::key_of` and partitioning on the cached verdict |
+| The hardened scorer actually does *worse* than the base scorer on the headline replay test (50.9%/51.1% vs. 55.0%/56.2%) | `evals/ablate_replay_selection.py` seed-by-seed rows |
+| The hardened scorer ranks `positivity` first on 45% of 244 statements, yet it never solves any of them; meanwhile `omega`, `nlinarith`, and `simp` solve dozens of statements but are never ranked first — it's learned to prefer certain tactic names over actually checking whether they fit | `evals/diagnose_tactic_bias.py` |
+| An attempt to fix that preference bias was inconclusive (9 out of 10 on a tiny pilot test, no better than before) | `training/mine_hard_negatives_v5.py` → `finetune_v9_v5.py` |
+| The rule-based filter throws away the correct proof on about 28% of replay problems where the scorer alone would have kept it; it misjudges real Mathlib steps 8.5% of the time | `evals/ablate_replay_selection.py`; `evals/eval_fast_symbolic_large.py` |
+| A cheap shortcut in the scorer (rewarding word-overlap with the goal) can be gamed: simply echoing goal words back fools it 22%→65% of the time depending on how much weight the shortcut gets | `evals/ablate_lexical_prior.py` |
+| 21% of the "ground truth" proofs we started from no longer check out under our pinned version of Mathlib. This isn't random: the proofs that fail average 114.6 lines long vs. 44.5 for the ones that still work (and their statements are longer too), and they skew toward harder competition problems | hashed each problem's (statement, proof) pair the same way `evals/deepseek_replay_audit.py` does, then checked it against the cached Lean results in `logs/deepseek_replay_state.json` |
 
-## What is *not* yet done
+## What we haven't done yet
 
-Closing the loop with a live generator (querying an LLM live rather than
-replaying released proofs) is the paper's stated next step, not a
-completed experiment. The harness for it, `evals/live_generator_audit.py`,
-is cached/resumable and needs `OPENAI_API_KEY`.
+Testing against a *live* AI model instead of replaying an existing one's
+output is the natural next step, and we're not pretending otherwise —
+the code for it (`evals/live_generator_audit.py`) exists and resumes
+where it left off, but it needs an `OPENAI_API_KEY` and hasn't been run
+for the numbers in this paper.
 
-A third replay-audit seed (`REPLAY_SEED=2`) was being collected at the
-time of this writing to strengthen the two-seed result above; if it
-completes and agrees with seeds 0–1 within the reported standard
-deviations, Table 1 and the caveat text will be updated to a three-seed
-mean. Until then, the paper reports two seeds honestly rather than a
-partially-collected third.
+We were also, at the time of writing, collecting a third seed for the
+headline replay test above (seed 2) to make the two-seed result sturdier.
+If it lands in agreement with seeds 0–1, the paper's table and caveats
+will be updated to show three seeds. Until it finishes, we report two,
+not a half-finished third.
 
-## Repo pruning (2026-09-29)
+## Why the repo looks the way it does
 
-The repo was pruned to keep exactly what the current paper cites or what
-a cited script transitively depends on to run (imports, checkpoint
-lineage, input data). Removed: superseded paper drafts (`cicm_6page.tex`,
-`short_paper.tex`), ~30 earlier eval/training scripts from before the
-current pipeline and evaluation protocol were settled (their numbers were
-superseded by the scripts listed above, not lost — see git history), the
-`plots/`, `legacy/`, `docs/` directories, unused Lean environments under
-`envs/`, and dataset/checkpoint files nothing in the kept code path reads.
-Every kept Python module was import-checked after pruning.
+Everything not needed to reproduce a paper claim was deleted on
+2026-09-29: superseded paper drafts, about 30 earlier experiment scripts
+from before the current method was settled (their numbers live on in git
+history, not lost, just superseded), old plotting and legacy folders, Lean
+projects nothing here uses, and data files nothing here reads. Every
+Python file that's left was checked to actually import cleanly after the
+cleanup.

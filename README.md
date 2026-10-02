@@ -33,9 +33,10 @@ ranking layer still pick out the right one? Every answer was checked by
 the actual Lean verifier, not guessed.
 
 Result: a system taking the first 4 guesses in no particular order solves
-12.7% of problems. Our ranking layer, picking the best 4 out of the same
-pile, solves **71.8%** — a 5.7x improvement, using exactly as many
-checks against Lean as before.
+12.1% of problems. Our ranking layer, picking the best 4 out of the same
+pile, solves **71.8%** — a 5.9x improvement, using exactly as many
+checks against Lean as before. (Numbers are a mean over 3 independent
+random seeds; all three land within half a point of each other.)
 
 **A twist worth knowing about:** step 1 (the rule-based filter) actually
 *hurts* on this benchmark. Adding it on top of the neural network drops

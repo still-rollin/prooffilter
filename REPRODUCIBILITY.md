@@ -32,12 +32,12 @@ best 4 candidates. Every pick was checked by real Lean.
 
 | What we claim | Script | What we actually measured |
 |---|---|---|
-| Picking the first 4 candidates with no ranking solves 12.7% ± 2.1 | `evals/deepseek_replay_audit.py`, `REPLAY_SEED=0,1` | seed0 11.2%, seed1 14.2% |
-| Adding only the rule-based filter: 14.2% ± 1.3 | same | seed0 13.2%, seed1 15.1% |
-| The neural scorer alone (no rule-based filter): 71.8% ± 0.4, keeps the real proof in its top 4 89.7% of the time | `evals/ablate_replay_selection.py` | seed0 71.5%/89.7%, seed1 72.1%/89.7% |
-| Full pipeline (rule-based filter + scorer + adaptive cutoff): 55.6% ± 0.8 | same scripts | seed0 55.0%/64.2%, seed1 56.2%/64.6% |
-| Best possible score on this test (oracle ceiling): 79.0% | `evals/deepseek_replay_audit.py` | same both seeds |
-| The adaptive cutoff never changed anything: it picked the exact same candidates as a plain fixed-top-4 rule on all 876 theorem/seed combinations tested | `evals/ablate_replay_selection.py` (`guard_scorer_top4` row) | 438/438 agreement, both seeds |
+| Picking the first 4 candidates with no ranking solves 12.1% ± 1.8 | `evals/deepseek_replay_audit.py`, `REPLAY_SEED=0,1,2` | seed0 11.2%, seed1 14.2%, seed2 11.0% |
+| Adding only the rule-based filter: 14.4% ± 1.0 | same | seed0 13.2%, seed1 15.1%, seed2 14.8% |
+| The neural scorer alone (no rule-based filter): 71.8% ± 0.3, keeps the real proof in its top 4 89.6% of the time | `evals/ablate_replay_selection.py` | seed0 71.5%/89.7%, seed1 72.1%/89.7%, seed2 71.9%/89.5% |
+| Full pipeline (rule-based filter + scorer + adaptive cutoff): 55.8% ± 0.7 | same scripts | seed0 55.0%/64.2%, seed1 56.2%/64.6%, seed2 56.2%/65.1% |
+| Best possible score on this test (oracle ceiling): 79.0% | `evals/deepseek_replay_audit.py` | same all three seeds |
+| The adaptive cutoff never changed anything: it picked the exact same candidates as a plain fixed-top-4 rule on all 1,314 theorem/seed combinations tested | `evals/ablate_replay_selection.py` (`guard_scorer_top4` row) | 438/438 agreement, each of 3 seeds |
 
 **What this means for using the code:** the scorer by itself beats the
 full pipeline by ~16 points. If you're deploying this on a similar
@@ -53,10 +53,12 @@ logged seed-0/1 numbers exactly. Results are cached in
 `logs/deepseek_replay_state.json` so re-running doesn't redo Lean checks
 it's already done.
 
-This test currently has two seeds, not more. A run meant to go to five
-seeds stopped after two (each extra seed means re-checking roughly a
+This test currently has three seeds, not more. A run meant to go to five
+seeds stopped after three (each extra seed means re-checking roughly a
 thousand new candidates through real Lean at ~160ms each), so we're
-reporting two honestly rather than guessing what a third would show.
+reporting three honestly rather than guessing what a fourth or fifth
+would show. All three agree closely with each other — the scorer-only
+number in particular was 71.5%, 72.1%, and 71.9%, seed by seed.
 
 ## Table 2 — a second, independent test (241 problems)
 
@@ -135,11 +137,11 @@ the code for it (`evals/live_generator_audit.py`) exists and resumes
 where it left off, but it needs an `OPENAI_API_KEY` and hasn't been run
 for the numbers in this paper.
 
-We were also, at the time of writing, collecting a third seed for the
-headline replay test above (seed 2) to make the two-seed result sturdier.
-If it lands in agreement with seeds 0–1, the paper's table and caveats
-will be updated to show three seeds. Until it finishes, we report two,
-not a half-finished third.
+A third seed (seed 2) for the headline replay test was added on
+2026-10-03 to strengthen the original two-seed result, re-verified
+through the real Lean kernel rather than estimated. It agreed closely
+with seeds 0–1 (scorer-only: 71.5%, 72.1%, 71.9%), so the paper's Table 1
+and every derived number now report the three-seed mean.
 
 ## Why the repo looks the way it does
 

@@ -7,6 +7,8 @@
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}%
                        {-9\p@ \@plus -2\p@ \@minus -2\p@}%
@@ -159,9 +161,57 @@ whatever internal score it already computes, leaves most of this
 achievable gain on the table, because neither is trained or designed to
 predict kernel acceptance specifically.
 
-\ProofFilter~attacks this problem in three stages of increasing cost, so
-that expensive stages only ever see candidates that cheaper stages have
+Formally, let $K:S\times A\to\{0,1\}$ be the (unknown, expensive) kernel
+oracle, $K(s,a){=}1$ iff tactic $a$ is accepted at state $s$. Selection is
+the choice of a subset $T(s)\subseteq\{a_1,\ldots,a_n\}$, $|T(s)|\le k$,
+and the quantity we want to maximize is the probability that at least one
+member of $T(s)$ is accepted:
+\begin{equation}
+\max_{T(s),\,|T(s)|\le k}\ \Pr\big[\textstyle\bigvee_{a\in T(s)} K(s,a){=}1\big].
+\label{eq:objective}
+\end{equation}
+If exactly one candidate in the pool is correct, as in our replay pools,
+Eq.~\ref{eq:objective} reduces to a ranking problem: it is maximized by
+any $T(s)$ that contains the correct candidate, so solve rate is governed
+entirely by whether the selector's top-$k$ contains it, not by anything
+about the generator. \ProofFilter~is a composition of three cheap,
+learned-or-fixed maps $f_{\text{guard}}$, $f_{\text{score}}$,
+$f_{\text{ccp}}$ applied in sequence,
+$T(s)=f_{\text{ccp}}\big(f_{\text{score}}\big(f_{\text{guard}}(s,\{a_i\})\big)\big)$,
+chosen in increasing order of per-candidate cost (Fig.~\ref{fig:pipeline})
+so that expensive stages only ever see candidates that cheaper stages have
 not already ruled out.
+
+\begin{figure}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm,
+  box/.style={draw, rounded corners, align=center, minimum height=1.05cm, font=\small},
+  cost/.style={font=\scriptsize, text=gray},
+  arr/.style={-{Stealth[length=2mm]}, thick}
+]
+\node[box, fill=gray!8] (gen) {Generator\\\scriptsize $n{=}30$ candidates};
+\node[box, fill=blue!6, right=of gen] (guard) {Symbolic guard\\\scriptsize 19 rules, $f_{\text{guard}}$};
+\node[box, fill=green!8, right=of guard] (scorer) {Neural scorer\\\scriptsize 6.9M params, $f_{\text{score}}$};
+\node[box, fill=orange!8, right=of scorer] (ccp) {CCP cutoff\\\scriptsize $\tau(\Delta)$, $f_{\text{ccp}}$};
+\node[box, fill=red!6, right=of ccp] (kernel) {Lean~4 kernel\\\scriptsize $K(s,a)$, ground truth};
+\draw[arr] (gen) -- (guard);
+\draw[arr] (guard) -- (scorer);
+\draw[arr] (scorer) -- (ccp);
+\draw[arr] (ccp) -- node[above, font=\scriptsize]{$T(s)$, $\le\! 4$ cands.} (kernel);
+\node[cost, below=1mm of guard] {0.021\,ms/cand.};
+\node[cost, below=1mm of scorer] {${\sim}$4.5\,ms/cand.};
+\node[cost, below=1mm of ccp] {$<$0.01\,ms};
+\node[cost, below=1mm of kernel] {${\sim}$160\,ms/call};
+\end{tikzpicture}%
+}
+\caption{\ProofFilter's three-stage pipeline. Each stage only processes
+what the previous stage did not already discard, so the expensive kernel
+call is reserved for the few candidates ($\le\! k{=}4$ of $n{=}30$) the
+cheap stages jointly rank highest.}
+\label{fig:pipeline}
+\end{figure}
 
 \noindent\textbf{Symbolic guard.}
 The first and cheapest stage is a deterministic, rule-based filter: no
@@ -181,7 +231,14 @@ brackets or parentheses, tactics that are a verbatim copy of the goal
 string (a common degenerate generator failure mode), references to
 identifiers that do not appear anywhere in the visible context, and
 shallow type mismatches such as calling \texttt{left} on a goal that is
-not a disjunction. Every rule in the typing category is designed to fail
+not a disjunction. Formally, the guard is a conjunction of $19$ Boolean
+rule predicates $r_1,\ldots,r_{19}:S\times A\to\{0,1\}$, evaluated
+cheapest-first with short-circuiting,
+$f_{\text{guard}}(s,a)=\bigwedge_{i=1}^{19} r_i(s,a)$,
+so a candidate is kept iff every rule accepts it and the cost of
+evaluating $f_{\text{guard}}$ on a rejected candidate is the cost of only
+the rules evaluated before the first $r_i(s,a){=}0$, not all 19. Every
+rule in the typing category is designed to fail
 open, that is, to accept rather than reject whenever it cannot
 confidently parse the state, since a wrong rejection permanently removes
 a candidate from consideration while a wrong acceptance merely passes the
@@ -227,9 +284,17 @@ but at the cost of discarding four in ten genuinely correct tactics
 (60.3\% vs.\ 89.3\% recall), and runs at ${\sim}$30\,ms per candidate
 against ${<}5$\,ms for the 2-layer model; we keep the smaller, faster,
 higher-recall model as the deployed scorer. Finally, a lexical prior
-$\rho$, the token overlap between the goal and the candidate tactic, is
-combined multiplicatively with the model's own score to give a composite
-$\hat S(s,a)=S(s,a)\cdot(1+0.5\rho)$, since we found this cheap signal
+$\rho(s,a)$, the token overlap between the goal and the candidate tactic,
+\begin{equation}
+\rho(s,a)=\frac{|\mathrm{toks}(\mathrm{goal}(s))\cap\mathrm{toks}(a)|}{|\mathrm{toks}(a)|},
+\label{eq:rho}
+\end{equation}
+is combined multiplicatively with the model's own score to give a composite
+\begin{equation}
+\hat S(s,a)=S(s,a)\cdot\big(1+0.5\,\rho(s,a)\big),
+\label{eq:composite}
+\end{equation}
+since we found this cheap signal
 measurably helps rank plausible closers relative to unrelated candidates
 (quantified in Sec.~\ref{sec:limits}, along with its gameability).
 
@@ -239,8 +304,12 @@ submit to the kernel. Rather than a fixed top-$k$, which wastes kernel
 calls when the top candidate is an obvious winner and under-explores when
 several candidates look similarly plausible, CCP adapts the cutoff to the
 scorer's own confidence, measured as the normalized gap between the top
-two candidates' scores, $\Delta=S_{(1)}-S_{(2)}$:
-$\tau(\Delta)=\tau_{\min}+(\tau_{\max}-\tau_{\min})\cdot\min(\Delta/\Delta_0,1)$,
+two candidates' scores, $\Delta=\hat S_{(1)}-\hat S_{(2)}$:
+\begin{align}
+\tau(\Delta)&=\tau_{\min}+(\tau_{\max}-\tau_{\min})\cdot\min\!\left(\Delta/\Delta_0,1\right),\\
+T(s)&=\{a : \hat S(s,a) \ge \tau(\Delta)\}\cup\mathrm{top}_k(\hat S),
+\label{eq:ccp}
+\end{align}
 with $\tau_{\min}=0.10$, $\tau_{\max}=0.35$, and $\Delta_0=0.3$ set from a
 held-out validation split. When the gap is large, indicating a confident
 ranking, the threshold is high and few extra candidates are admitted;
@@ -253,11 +322,65 @@ floor (4.0 kernel calls per theorem in every configuration we tested), so
 the widening clause never actually triggers in practice; a dedicated
 stage ablation (Sec.~\ref{sec:replay}) confirms this directly, finding
 CCP's selection identical, candidate for candidate, to plain top-4 on all
-876 theorem-seeds tested. We report this as a \emph{measured} no-op
+1,314 theorem-seeds tested. We report this as a \emph{measured} no-op
 rather than an assumed one, and note it honestly rather than presenting
 CCP as contributing gains it does not, in this setting, contribute: the
 reported solve-rate gains are pure ranking quality from the scorer, not
 from the pruning rule.
+
+\noindent\textbf{Worked example.}
+\sloppy
+Table~\ref{tab:worked} runs the actual guard and scorer code
+(\texttt{fast\_symbolic\_filter.py}, \texttt{lightweight\_dual\_encoder.py})
+on one real state from
+our data, \texttt{mathd\_numbertheory\_342} ($s$: $n\!:\!\mathbb{N} \vdash
+54\bmod 6=0$), against six representative candidates spanning the
+distractor types used throughout Sec.~\ref{sec:eval}: the real DeepSeek
+proof, a placeholder, a full proof lifted from a different theorem
+(\texttt{aime\_1983\_p1}), a hallucinated lemma name, a verbatim goal
+echo, and a syntactically malformed candidate. Every guard verdict,
+score, and kernel verdict below is a genuine run, not illustrative
+numbers; the two guard misses on cross-theorem/hallucinated candidates
+and the kernel verdicts on them are exactly the distribution-shift
+failure modes disclosed in Sec.~\ref{sec:limits}, shown here end to end
+on one concrete instance rather than only as aggregate statistics.
+\par\fussy
+
+\begin{table}[h]
+\centering
+\small
+\caption{Worked example: all six columns are genuine outputs of the
+real pipeline on one state, not constructed for illustration. $\hat S$
+from Eq.~\ref{eq:composite}; rank/CCP from Eq.~\ref{eq:ccp} with
+$\Delta=0.215$, $\tau=0.279$ (top-2 both clear $\tau$, so $T(s)$ is the
+rank-safety top-2 here, since fewer than 4 candidates survived the guard).}
+\label{tab:worked}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{4.6cm}p{3.6cm}ccc}
+\toprule
+Candidate & $f_{\text{guard}}$ verdict & $\hat S(s,a)$ & $\in T(s)$? & $K(s,a)$ \\
+\midrule
+\texttt{norm\_num <;> rfl} (real proof) & pass & 1.192 & \checkmark\,(rank 1) & \textbf{accept} \\
+\texttt{sorry} & reject (placeholder) & -- & $\times$ & -- \\
+cross-theorem proof (\texttt{aime\_1983\_p1}) & pass & 0.977 & \checkmark\,(rank 2) & reject \\
+\texttt{exact fake\_div\_lemma\_99} & pass & 0.040 & $\times$ & reject \\
+\texttt{54 \% 6 = 0} (goal echo) & reject (goal echo) & -- & $\times$ & -- \\
+\texttt{rw [foo]]} (malformed) & reject (brackets) & -- & $\times$ & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+This single instance already shows the paper's central finding in
+miniature: the scorer alone correctly separates the real proof from the
+cross-theorem distractor by a wide margin (1.192 vs.\ 0.977, both above
+$\tau$), while the guard lets the cross-theorem candidate and the
+hallucinated identifier both through as ``safe'' ($f_{\text{guard}}=1$),
+since neither looks syntactically broken; it is the scorer, not the
+guard, that does the discriminating work the pipeline actually needs. CCP
+confirms the rank-safety floor by keeping exactly the top-2 of the two
+guard survivors, matching plain top-$k$ exactly, the same no-op this
+section reports at scale.
 
 \noindent\textbf{Hard-negative refinement.}
 We also fine-tuned the scorer on mined contrastive triplets (margin
@@ -355,8 +478,18 @@ trades quality for the efficiency measured in Sec.~3.4.}
 The oracle's 79.0\% (versus 0.9\% before an indentation-normalisation fix)
 confirms the harness handles multi-line released proofs faithfully. The V5
 scorer alone reaches 71.8\%, a 5.9$\times$ gain over the baseline and 91\%
-of the oracle ceiling, at identical kernel cost (recall 89.6\% times the
-oracle rate 79\% predicts ${\sim}$71\%; we measure 71.8\%). To understand
+of the oracle ceiling, at identical kernel cost. Writing
+$\mathrm{Recall}@k$ for the fraction of theorems whose real proof lands in
+the selector's top-$k$ and $p_{\text{oracle}}$ for the oracle's own solve
+rate, treating selection recall and kernel acceptance of the real proof as
+approximately independent gives
+\begin{equation}
+\Pr[\text{solve}] \;\approx\; \mathrm{Recall}@k \cdot p_{\text{oracle}},
+\label{eq:recall-oracle}
+\end{equation}
+which predicts $0.896\times0.790\approx0.708$ against the measured
+71.8\%, a 1-point gap consistent with the independence approximation
+rather than a harness error. To understand
 where this gain comes from, we ran a stage ablation that isolates each
 component of the pipeline: it rebuilds the exact same candidate pools used
 for the numbers above, then re-selects with each stage switched on or off

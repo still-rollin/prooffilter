@@ -1,7 +1,7 @@
 # Reproducibility map: every paper claim, where it comes from
 
 This file answers one question for every number in the paper
-(`paper/main_6page.tex`): **which script produced it, and can you get the
+(`paper/main.tex`): **which script produced it, and can you get the
 same number again?** Every row below was actually re-run on this machine:
 
 ```bash

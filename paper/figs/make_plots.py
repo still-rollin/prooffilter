@@ -1,6 +1,6 @@
 """Generate paper figures from real, already-verified numbers.
 
-Every value here is copied from paper/main_6page.tex's tables (Table 1/2/3)
+Every value here is copied from paper/main.tex's tables (Table 1/2/3)
 and the confirmed evals/ablate_replay_selection.py run -- nothing here is
 newly measured or invented, this script just visualizes existing results.
 

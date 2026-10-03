@@ -58,8 +58,8 @@ backfired and made it rank correct proofs *below* wrong ones. We describe
 what caused that and how we partly fixed it.
 
 The full writeup, with all the caveats and exact numbers, is the paper:
-[`paper/main_6page.tex`](paper/main_6page.tex) /
-[`paper/main_6page.pdf`](paper/main_6page.pdf).
+[`paper/main.tex`](paper/main.tex) /
+[`paper/main.pdf`](paper/main.pdf).
 
 ## Repo layout
 

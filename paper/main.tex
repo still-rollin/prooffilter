@@ -795,6 +795,250 @@ figures used Lean~4.26.0, torch~2.10.0 (MPS); full environment pinned in
 \noindent Claim-by-claim audit: \texttt{REPRODUCIBILITY.md}. Training logs
 in \texttt{logs/}; checkpoints and vocabs in \texttt{models/}.
 
+\section{Formal Properties and Additional Examples}
+\label{sec:formal}
+This appendix collects, with proofs, the structural properties of
+\ProofFilter~used informally in the main text, and extends the worked
+examples of Sec.~\ref{sec:pipeline}/\ref{sec:limits} with further
+genuine, code-run instances spanning the guard's rule categories and the
+lexical prior's gameability.
+
+\subsection{Structural Properties}
+
+\begin{proposition}[Rank safety of CCP]
+\label{prop:ranksafety}
+For every state $s$ and every threshold $\tau(\Delta)\in[\tau_{\min},\tau_{\max}]$,
+the selection $T(s)$ of Eq.~\ref{eq:ccp} satisfies
+$\mathrm{top}_k(\hat S)\subseteq T(s)$.
+\end{proposition}
+\begin{proof}
+Immediate from the definition
+$T(s)=\{a:\hat S(s,a)\ge\tau(\Delta)\}\cup\mathrm{top}_k(\hat S)$: the
+second term of the union is $\mathrm{top}_k(\hat S)$ itself, so every
+element of $\mathrm{top}_k(\hat S)$ is, by construction, an element of
+the union regardless of the first term. \qed
+\end{proof}
+\noindent Consequently $T(s)$ can only ever be a superset of plain
+top-$k$, never a strict subset: CCP cannot drop a candidate top-$k$
+would have kept, matching the claim in Sec.~\ref{sec:pipeline}.
+
+\begin{proposition}[CCP widens iff the budget is slack]
+\label{prop:widen}
+$|T(s)|>k$ if and only if some $a\notin\mathrm{top}_k(\hat S)$ satisfies
+$\hat S(s,a)\ge\tau(\Delta)$, i.e.\ some rank-$(k{+}1)$-or-later candidate
+clears the threshold.
+\end{proposition}
+\begin{proof}
+($\Leftarrow$) If such an $a$ exists, $a\in T(s)$ by the first term of
+the union in Eq.~\ref{eq:ccp}, and $a\notin\mathrm{top}_k(\hat S)$, so
+$T(s)\supsetneq\mathrm{top}_k(\hat S)$, giving $|T(s)|>k$.
+($\Rightarrow$) If $|T(s)|>k$, since $|\mathrm{top}_k(\hat S)|=k$ by
+definition, some $a\in T(s)\setminus\mathrm{top}_k(\hat S)$ exists; by
+Eq.~\ref{eq:ccp}, membership in $T(s)$ outside $\mathrm{top}_k(\hat S)$
+requires $\hat S(s,a)\ge\tau(\Delta)$. \qed
+\end{proof}
+\noindent This is the exact condition the stage ablation
+(Sec.~\ref{sec:replay}) checks candidate by candidate and finds never
+satisfied across all 1,314 theorem-seeds: no rank-5-or-later candidate
+ever cleared $\tau(\Delta)$ at $W{=}4$, which is why CCP is a measured,
+not assumed, no-op in that setting -- Prop.~\ref{prop:widen} is what makes
+that check decisive rather than anecdotal.
+
+\begin{proposition}[Monotonicity and range of $\tau$]
+\label{prop:taumono}
+$\tau:\mathbb{R}_{\ge 0}\to[\tau_{\min},\tau_{\max}]$ of Eq.~\ref{eq:ccp}
+is non-decreasing in $\Delta$, with $\tau(0)=\tau_{\min}$ and
+$\tau(\Delta)=\tau_{\max}$ for all $\Delta\ge\Delta_0$.
+\end{proposition}
+\begin{proof}
+Write $\tau(\Delta)=\tau_{\min}+(\tau_{\max}-\tau_{\min})\,g(\Delta)$
+with $g(\Delta)=\min(\Delta/\Delta_0,1)$. For $\Delta\in[0,\Delta_0)$,
+$g(\Delta)=\Delta/\Delta_0$ is linear with positive slope
+$1/\Delta_0>0$; for $\Delta\ge\Delta_0$, $g(\Delta)=1$ is constant. Both
+pieces are non-decreasing and agree at $\Delta=\Delta_0$ ($g=1$ on both
+sides), so $g$ is non-decreasing on all of $\mathbb{R}_{\ge0}$, and since
+$\tau_{\max}>\tau_{\min}$, so is $\tau$. At $\Delta=0$,
+$g(0)=0\Rightarrow\tau(0)=\tau_{\min}$; for $\Delta\ge\Delta_0$,
+$g(\Delta)=1\Rightarrow\tau(\Delta)=\tau_{\max}$. \qed
+\end{proof}
+\noindent So a more confident top-2 gap can only ever raise the bar for
+admitting extra candidates, never lower it below $\tau_{\min}$ or above
+$\tau_{\max}$: the threshold is bounded and well-defined for every
+$\Delta\ge0$, including the degenerate case of a single surviving
+candidate ($\Delta$ defined as $0$ by convention, giving $\tau=\tau_{\min}$,
+its most permissive value, which cannot matter further since
+$\mathrm{top}_k$ already contains that candidate by
+Prop.~\ref{prop:ranksafety}).
+
+\begin{proposition}[Guard short-circuit cost]
+\label{prop:guardcost}
+Let $c_i$ be the cost of evaluating rule $r_i$ and let $j(s,a)=\min\{i:
+r_i(s,a)=0\}$ (or $19{+}1$ if no rule rejects). Evaluating
+$f_{\text{guard}}(s,a)=\bigwedge_{i=1}^{19}r_i(s,a)$ with left-to-right
+short-circuiting costs exactly $\sum_{i=1}^{\min(j(s,a),19)} c_i$, which
+is at most $\sum_{i=1}^{19}c_i$ and exactly that sum only when
+$f_{\text{guard}}(s,a)=1$.
+\end{proposition}
+\begin{proof}
+By definition of short-circuit evaluation of a conjunction, $r_{i+1}$ is
+evaluated only if $r_1,\ldots,r_i$ have all returned 1; evaluation stops
+at the first $i$ with $r_i(s,a)=0$ (index $j(s,a)$ when it exists and is
+$\le19$), or after all 19 rules when none rejects. The total cost is thus
+the sum of $c_i$ over exactly the rules evaluated, $i=1,\ldots,
+\min(j(s,a),19)$, which is termwise at most the full sum
+$\sum_{i=1}^{19}c_i$ (all $c_i\ge0$), with equality iff
+$j(s,a)=19{+}1$, i.e.\ no rule rejects. \qed
+\end{proof}
+\noindent This is why the guard's \emph{measured} per-candidate cost
+(0.021\,ms, Sec.~\ref{sec:pipeline}) is an empirical average over a mix
+of early rejections and full passes on the 3{,}000-pair benchmark, not a
+worst-case bound: Prop.~\ref{prop:guardcost} is what licenses ordering
+the rules cheapest-first in the first place, since it is exactly the
+prefix sum that short-circuiting controls.
+
+\begin{proposition}[Recall--oracle decomposition error]
+\label{prop:recall}
+Let $R=\mathrm{Recall}@k\in[0,1]$ and $p=p_{\text{oracle}}\in[0,1]$, and
+let $\epsilon$ be the covariance term making
+$\Pr[\text{solve}]=R\cdot p+\epsilon$ exact (rather than the
+approximation of Eq.~\ref{eq:recall-oracle}). Then $\epsilon=
+\mathrm{Cov}\!\big(\mathbf{1}[\text{real proof}\in T(s)],\,
+\mathbf{1}[K(s,a^\star)=1]\big)$ over the pool distribution, where
+$a^\star$ is the real proof, and $|\epsilon|\le\min(R(1-p),p(1-R))$.
+\end{proposition}
+\begin{proof}
+$\Pr[\text{solve}]=\Pr[a^\star\in T(s)\wedge K(s,a^\star)=1]$ since the
+only candidate capable of a kernel accept in the replay pool is the real
+proof $a^\star$ (Sec.~\ref{sec:replay}). Writing $X=\mathbf{1}[a^\star\in
+T(s)]$ and $Y=\mathbf{1}[K(s,a^\star)=1]$ as indicator random variables
+over the pool, $\mathbb{E}[XY]=\mathrm{Cov}(X,Y)+\mathbb{E}[X]\mathbb{E}[Y]
+=\epsilon+R\cdot p$ by definition of covariance, and
+$\Pr[\text{solve}]=\mathbb{E}[XY]$ since $XY\in\{0,1\}$. The bound on
+$|\epsilon|$ is the standard covariance bound for two $\{0,1\}$-valued
+variables with means $R,p$: $\mathrm{Cov}(X,Y)\le
+\min(R,p)-Rp\le\min(R(1-p),p(1-R))$, and symmetrically from below. \qed
+\end{proof}
+\noindent Plugging in the measured $R=0.896$, $p=0.790$ gives
+$|\epsilon|\le\min(0.896\times0.210,\,0.790\times0.104)=\min(0.188,0.082)
+=0.082$, comfortably covering the observed $1$-point gap
+($0.718-0.708=0.010$) between the measured and predicted solve rate; the
+decomposition's error is bounded by construction, not merely small by
+luck, and the sign of the gap (measured $>$ predicted) is consistent with
+$\epsilon>0$, i.e.\ recall success and oracle success being mildly
+positively correlated rather than independent, plausible since both tend
+to fail together on the longer, more complex proofs identified in
+Sec.~\ref{sec:limits}.
+
+\begin{proposition}[Expected wall-clock speedup]
+\label{prop:speedup}
+Let $c_g,c_s,c_k$ be the per-candidate guard, scorer, and kernel costs, let
+$n$ be the pool size, $m\le n$ the number of candidates surviving the
+guard, and $k$ the kernel-call budget. The pipeline's expected
+per-theorem wall-clock cost is $n c_g+m c_s+k c_k$, against a
+no-selection baseline's $n c_k$ (verifying every candidate), giving
+speedup
+\begin{equation}
+\sigma=\frac{n\,c_k}{n\,c_g+m\,c_s+k\,c_k}.
+\label{eq:speedup}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Direct accounting: the pipeline pays $c_g$ once per pool candidate ($n$
+times), $c_s$ once per guard-surviving candidate ($m$ times), and $c_k$
+once per candidate actually submitted to the kernel ($k$ times by
+construction, Eq.~\ref{eq:ccp} capped at the budget); summing these three
+disjoint costs gives the stated total, and dividing the baseline's $nc_k$
+by it gives $\sigma$. \qed
+\end{proof}
+\noindent Substituting the measured values from Sec.~3.4
+($n{=}30$, $c_g{=}0.021$\,ms, $c_s{\approx}4.5$\,ms, $m\approx30\times
+(1{-}0.867){\approx}4$ (candidates not pruned before scoring, consistent
+with 86.7\% pruned overall), $k{=}4.0$, $c_k{\approx}160$\,ms) gives
+$\sigma\approx\frac{30\times160}{30\times0.021+4\times4.5+4\times160}
+=\frac{4800}{0.63+18+640}\approx 7.3$, within the right order of the
+measured 6.4$\times$ wall-clock figure; the gap between the two is
+expected, since Eq.~\ref{eq:speedup} ignores fixed per-batch overhead
+(Mathlib import, process startup) that the measured wall-clock figure
+necessarily includes and that does not scale with $n$.
+
+\subsection{Additional Worked Examples}
+
+\noindent\textbf{Guard rule categories.}
+\sloppy
+Table~\ref{tab:guardcases} lists
+ten (state, candidate) pairs drawn directly from the guard's own shipped
+self-test (\texttt{fast\_symbolic\_filter.py}'s \texttt{\_self\_test}),
+one or two per rule category, each a genuine call to
+\texttt{fast\_symbolic\_filter} with its real returned verdict and reason
+string; the self-test these are drawn from passes all of its cases
+(``19 rules registered across 5 categories$\ldots$ALL PASS'', re-run at
+submission time) and additionally fuzzes the guard with 420 adversarial
+calls that must never raise an exception, which it does not.
+\par\fussy
+
+\begin{table}[h]
+\centering
+\small
+\caption{Genuine guard verdicts spanning all five rule categories, taken
+from the shipped self-test. State abbreviations: $st_1$: $n\!:\!\mathbb{N},\,
+hn\!:\!n{=}0 \vdash n{+}1{=}1$; $st_2$: $P,Q\!:\!\mathrm{Prop},\,h\!:\!P
+\vdash P\lor Q$.}
+\label{tab:guardcases}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{2.1cm}p{4.6cm}cp{4.6cm}}
+\toprule
+Category & Candidate & Verdict & Reason \\
+\midrule
+placeholder & \texttt{sorry} & reject & placeholder: sorry/sorryAx \\
+placeholder & \texttt{exact sorryAx} & reject & placeholder: sorry/sorryAx \\
+syntax error & \texttt{rw []} (on $st_1$) & reject & empty argument list \\
+syntax error & \texttt{rw hn at} (on $st_1$) & reject & dangling \texttt{at} \\
+hallucination & \texttt{rw [h\_fake]} (on $st_1$) & reject & identifier not in context \\
+hallucination & \texttt{exact h2} (on $st_1$) & reject & identifier not in context \\
+typing & \texttt{left} (on $st_1$) & reject & goal is not a disjunction \\
+typing & \texttt{left} (on $st_2$) & \textbf{pass} & $st_2$'s goal is $P\lor Q$ \\
+goal echo & \texttt{P} $\lor$ \texttt{Q} (on $st_2$) & reject & verbatim goal copy \\
+valid & \texttt{apply hf} (on $st_3$) & \textbf{pass} & safe \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent The \texttt{left} row is deliberately paired: the identical
+tactic string is rejected on $st_1$ (whose goal, $n{+}1{=}1$, is not a
+disjunction) and accepted on $st_2$ (whose goal, $P\lor Q$, is), showing
+the typing category judges the candidate against its specific goal rather
+than pattern-matching the tactic name alone, the opposite failure mode
+from the one the scorer exhibits in Listing~\ref{lst:bias}.
+
+\noindent\textbf{Lexical-prior gameability, end to end.} Sec.~\ref{sec:limits}
+reports that goal-token-copy attacks outrank ground truth 22--65\% of the
+time on a 60-state adversarial probe; the following is one concrete
+instance of that attack succeeding, reproduced from
+\texttt{evals/ablate\_lexical\_prior.py::make\_attacks} against the
+real V9-v4 scorer on a real miniF2F statement, not a constructed worst
+case:
+{\footnotesize
+\begin{verbatim}
+-- state: |- 54 % 6 = 0   (mathd_numbertheory_342)
+-- ground truth (real DeepSeek proof, first step):
+"have h : 54 % 6 = 0 := by norm_num <;> rfl"
+--   neural score 0.831, rho 0.375 => composite 0.831*(1+0.5*0.375)
+-- attack "lemma_name_copy" (Eq. 2's rho-maximizing construction,
+--   exact + first 4 goal words -- NOT a tactic Lean would accept):
+"exact 54 6 0"
+--   neural score 0.861, rho 0.750 => composite outranks ground truth
+--   (0.861 > 0.831 even before the rho multiplier is applied)
+\end{verbatim}
+}
+This attack both scores higher on the raw neural signal \emph{and} gets a
+larger $\rho$ boost than the real proof, so it is not solely a lexical-
+prior artifact; it is nonetheless the concrete mechanism behind the
+22--65\% figure, and the guard does not catch it, since \texttt{exact 54
+6 0} is syntactically well-formed by every rule in
+Table~\ref{tab:guardcases}'s categories (it fails only at the kernel,
+with an elaboration error, which the guard is not designed to predict).
+
 {\scriptsize\sloppy\renewcommand{\baselinestretch}{0.9}\selectfont
 \bibliographystyle{splncs04}
 \bibliography{main}

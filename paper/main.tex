@@ -1,37 +1,5 @@
 % LLNCS macro package for Springer Computer Science proceedings
-% ProofFilter -- 6-page paper, thesis-first narrative (2026-09-29).
-% Supersedes paper/cicm_6page.tex as the working 6-page draft.
-% Narrative: selection (not generation) is the neglected half of neural
-% proving; the replay audit over realistic candidate pools is the headline
-% evidence, on the base scorer (V5+CCP) only. The hard-negative-refined
-% scorer (V9-v4) keeps its Table 2/3 numbers but the multi-model "V9 saga"
-% (inversion diagnosis, negative-control checkpoint, per-variant rows) is
-% demoted to one short paragraph in Sec.~2: replay evidence
-% for the refined scorer is still being collected, so the paper does not
-% lead with it.
-% 2026-09-29 (Muse, review pass): Table 1 recomputed as mean±SD over the
-% two fully-logged multi-seed-loop runs (REPLAY_SEED=0,1); an earlier draft
-% had averaged the pilot run with seed 1 only, silently dropping seed 0.
-% All derived claims (4.4x, 70% of oracle, recalls) recomputed to match.
-% 2026-09-29 (Muse, v3 condensation): prose trimmed ~290 words toward the
-% 6-page target (7 pages at v2 per Mac tectonic build); all numbers,
-% disclosures, labels, refs and cite keys unchanged.
-% 2026-09-29 (Muse, v4 reframe): toned down the "filtering LLM output"
-% claim -> the paper now studies candidate selection over realistic pools
-% built from released prover output; live-generator loop is future work.
-% 2026-09-29 (Muse, v5 ablation): stage ablation (evals/ablate_replay_selection.py,
-% Mac run, fidelity passed) reshapes the headline. V5 scorer alone: 71.8%±0.4
-% solve, 89.7% recall (5.7x baseline, 91% of oracle) --- new Table 1 row, new
-% abstract/intro/conclusion numbers. Guard reframed as efficiency stage: it costs
-% ~16pp quality on replay pools (distribution-shift over-rejection, disclosed in
-% Sec. 4) for 6.4x wall-clock speed. CCP no-op upgraded from documented to
-% measured (876/876 agreement with plain top-4).
-% 2026-10-03: added replay-audit seed 2 (real kernel run). Headline scorer-only
-% number unchanged at 71.8% (now +-0.3 over 3 seeds, was +-0.4 over 2); baseline
-% 12.7->12.1, symbolic-only 14.2->14.4, full pipeline 55.6->55.8, all within
-% noise. Gain restated as 5.9x (was 5.7x) since baseline moved slightly.
-% CCP-vs-top4 agreement now 1314/1314 (was 876/876). All numbers re-verified
-% through the real Lean kernel, not recomputed from old seeds.
+% ProofFilter -- replay-audit protocol for selection in neural theorem proving.
 \documentclass[runningheads]{llncs}
 \usepackage[T1]{fontenc}
 \usepackage{hyperref}
@@ -654,6 +622,6 @@ in \texttt{logs/}; checkpoints and vocabs in \texttt{models/}.
 
 {\scriptsize\sloppy\renewcommand{\baselinestretch}{0.9}\selectfont
 \bibliographystyle{splncs04}
-\bibliography{cicm_6page}
+\bibliography{main}
 }
 \end{document}

@@ -338,7 +338,7 @@ our data, \texttt{mathd\_numbertheory\_342} ($s$: $n\!:\!\mathbb{N} \vdash
 distractor types used throughout Sec.~\ref{sec:eval}: the real DeepSeek
 proof, a placeholder, a full proof lifted from a different theorem
 (\texttt{aime\_1983\_p1}), a hallucinated lemma name, a verbatim goal
-echo, and a syntactically malformed candidate. Every guard verdict,
+echo, and  a syntactically malformed candidate. Every guard verdict,
 score, and kernel verdict below is a genuine run, not illustrative
 numbers; the two guard misses on cross-theorem/hallucinated candidates
 and the kernel verdicts on them are exactly the distribution-shift
@@ -643,9 +643,39 @@ each of 244 miniF2F statements and checks every one at the kernel
 confirms this directly: \texttt{positivity} is top-ranked on 45\% of the
 244 statements yet solves none of them, while \texttt{omega},
 \texttt{nlinarith}, and \texttt{simp} are never ranked first despite being
-the only tactics that solve dozens of these statements. In other words,
+the only tactics that solve dozens of these statements. Listing~\ref{lst:bias}
+shows one concrete instance of this, taken directly from the diagnostic
+set and checked at the real kernel: V9-v4 ranks \texttt{positivity}
+highest on this goal by a wide margin over every other closer, yet Lean
+rejects it outright, while \texttt{nlinarith} (never top-1 on this
+statement) closes it immediately with two square-nonnegativity hints. In
+other words,
 the refined scorer has partly learned to prefer certain tactic
-\emph{identities} over judging whether a tactic fits the specific goal. A
+\emph{identities} over judging whether a tactic fits the specific goal.
+
+\begin{figure}[h]
+\small
+\begin{verbatim}
+-- miniF2F statement (index 4 of the kernel-verified eval's 244):
+example (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :
+    a^2 + b^2 = 369 := by
+  positivity
+-- V9-v4 scores: positivity 0.794 (highest of all 8 closers),
+--   nlinarith 0.673, omega 0.605, simp 0.732, ...
+-- real kernel verdict: error: not a positivity goal
+
+example (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :
+    a^2 + b^2 = 369 := by
+  nlinarith [sq_nonneg (a + b), sq_nonneg (a - b)]
+-- real kernel verdict: accept (nlinarith was never ranked top-1
+--   by V9-v4 on this statement)
+\end{verbatim}
+\caption{A concrete instance of the tactic-identity bias (Sec.~\ref{sec:limits}),
+both candidates genuinely scored and kernel-checked, not constructed for
+illustration. \texttt{R} abbreviates $\mathbb{R}$ for monospace.}
+\label{lst:bias}
+\end{figure}
+A
 debiasing fine-tune (checkpoint v9\_v5) that targets this directly is
 inconclusive (9/10 on a 10-theorem pilot, identical to v9\_v4), so we do
 not claim the bias is fixed; the V5 scorer, which was never fine-tuned
@@ -658,7 +688,19 @@ rules than Mathlib steps, so the guard's recall should be re-benchmarked
 per deployment distribution. Mathlib drift is quantified, not eliminated
 (the 21\% oracle gap). Both stages share one blind spot: \texttt{decide}
 on a goal with a free variable is accepted and scored highly yet fails at
-the kernel. The lexical prior $\rho$ is gameable: on a 60-candidate
+the kernel, concretely:
+\begin{verbatim}
+-- n : Nat |- n + 0 = n
+example (n : Nat) : n + 0 = n := by
+  decide
+-- V5 score: 0.763 (second-highest of 4 candidates tried: rfl 0.871,
+--   decide 0.763, simp 0.747, omega 0.393)
+-- real kernel verdict: error: expected type must not contain
+--   free variables [use '+revert' to clean up and revert them]
+\end{verbatim}
+\texttt{decide} needs a decidable, variable-free proposition to evaluate;
+Lean's elaborator rejects it before the tactic itself ever runs, a failure
+mode neither stage is designed to anticipate. The lexical prior $\rho$ is gameable: on a 60-candidate
 adversarial probe, a goal-token echo outranks ground truth 22\% of the
 time at $\rho{=}0$ and 65\% at our production $\rho{=}0.5$ (a fake-lemma
 copy goes from 10\% to 35\%); the guard's verbatim-goal-copy check catches

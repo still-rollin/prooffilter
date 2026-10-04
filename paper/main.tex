@@ -65,8 +65,9 @@
 
 \begin{document}
 
-\title{\ProofFilter: Selection Is the Neglected Half of Neural Proof Search}
-\titlerunning{Selection: The Neglected Half of Neural Proof Search}
+\title{Measured, Not Assumed: Calibrated Selection and Benchmark Evidence\\
+for Neural Theorem Proving}
+\titlerunning{Measured, Not Assumed: Calibrated Evidence for Neural Theorem Proving}
 
 \author{Ayaan Siddiqui \and Vignesh Karri \and Manas Tripathi \and Akella Amruta \and Raghunath Reddy Madireddy}
 \authorrunning{Siddiqui et al.}
@@ -79,6 +80,16 @@ Jawahar Nagar, Kapra Mandal, Medchal District, Telangana 500078, India\\
 \maketitle
 
 \begin{abstract}
+Neural theorem proving rests on two kinds of trust that are rarely
+checked: trust that a generated candidate is worth a kernel call, and
+trust that a benchmark's labels mean what they claim. This paper measures
+both instead of assuming either, through two independent, ground-truth-calibrated
+studies that share one thesis -- lexical and surface-level signal is
+seductive and routinely misleading in formal mathematics, and only
+checking against a real kernel or real gold labels reveals where it
+breaks.
+
+\noindent\textbf{Study I (\ProofFilter, selection).}
 Neural theorem provers are generate-and-verify systems, yet the literature
 optimises almost exclusively the \emph{generator}. We argue this is
 backwards: kernel calls are the bottleneck, and \emph{selection}, deciding
@@ -115,13 +126,52 @@ benchmarks; we report it as supporting evidence only, since its
 advantage does not yet carry over to the replay pools. Along the way,
 naive hard-negative mining briefly \emph{inverted} a scorer's judgment,
 ranking ground truth below random junk; we diagnose the cause and describe
-a partial repair. Code and data for every numbered result are publicly
+a partial repair.
+
+\noindent\textbf{Study II (PSEB, benchmark calibration).}
+The scorer above is trained on (state, tactic) pairs mined automatically
+from Mathlib; Study II asks how much to trust mined labels like these in
+general. We present PSEB, eight retrieval-style tasks testing whether
+embedding models understand Lean~4 proof states, built deterministically
+from 303,870 proof steps (64,031 theorems) with no kernel in the loop.
+PSEB's thesis is that kernel-free evaluation is only useful when label
+loss is \emph{measured}: we validate silver premise labels against gold
+annotations (precision 0.954, recall 0.404, recall ceiling 0.607), count
+train/test leakage through canonical state hashes (0.58\% under a random
+split, 0.03\% under a file split), and document every construction bug
+caught along the way. Baselines (BM25, MiniLM, LeanDojo's ReProver
+retriever, and a train-frequency prior) are reported modestly: BM25 wins
+wherever the signal is exact names, a renaming-sensitivity probe scores
+both BM25 and MiniLM \emph{below chance}, confirming the same lexical-signal
+failure mode Study I finds in its scorer's gameable lexical prior, and
+tactic prediction is unsolved by every method tried.
+
+Code and data for every numbered result in both studies are publicly
 available (see Code and Data Availability).
 
-\keywords{Formal theorem proving \and Lean \and Proof search \and Neural-symbolic systems \and Tactic filtering}
+\keywords{Formal theorem proving \and Lean \and Proof search \and Neural-symbolic systems \and Tactic filtering \and Benchmark calibration \and Retrieval}
 \end{abstract}
 
 \section{Introduction}
+Two numbers rarely get checked in neural theorem proving: how likely a
+generated candidate actually is to be worth a kernel call, and how
+accurate the labels in the benchmarks we train and evaluate against
+actually are. Both are usually assumed. This paper presents two
+independent studies that measure each instead. Study I
+(Sec.~\ref{sec:pipeline}--\ref{sec:limits}) asks whether a cheap
+selection layer can be trusted to predict kernel acceptance, and answers
+it only by submitting every selection to the real Lean kernel. Study II
+(Sec.~\ref{sec:pseb}) asks whether the silver labels a selection
+scorer like Study I's is trained on can be trusted, and answers it by
+validating a sample against gold annotations and quantifying exactly how
+much signal is lost. Independently, both studies converge on the same
+warning: lexical and surface-level signal (a tactic name, a token that
+overlaps the goal, an identifier that merely looks right) is predictive
+often enough to be dangerous, and only grounding a claim against a real
+kernel or a real gold label exposes where it fails
+(Sec.~\ref{sec:discussion}).
+
+\subsection*{Study I: ProofFilter}
 A neural theorem prover works by repeatedly proposing a tactic (a proof
 step) and checking whether it is accepted by the proof kernel. In this
 generate-and-verify loop, throughput is bounded not by generation but by
@@ -172,7 +222,7 @@ no generator retraining and composes with any candidate source, whether
 that source is a frontier LLM, a search procedure, or a hand-written
 tactic library.
 
-\noindent\textbf{Contributions.} (1)~A 5.9$\times$ solve-rate gain at
+\noindent\textbf{Study I contributions.} (1)~A 5.9$\times$ solve-rate gain at
 identical kernel budget on realistic candidate pools, via a reusable
 replay-audit protocol (cross-theorem distractors, cached kernel verdicts).
 (2)~\ProofFilter, a deployable, model-agnostic scorer+CCP layer with an
@@ -182,6 +232,33 @@ an efficiency stage (${\sim}$16 percentage points of solve rate for
 6.4$\times$ wall-clock speed), and CCP a measured no-op under the top-4
 cap. (3)~The hard-negative inversion finding, its partial repair, and a
 full, publicly available reproducibility artifact.
+
+\subsection*{Study II: PSEB}
+Study I's scorer is trained on (state, tactic) pairs mined automatically
+from Mathlib via LeanDojo \cite{yang2023leandojo} -- silver labels, never
+hand-checked at scale. Study II asks the question Study I's own training
+pipeline depends on the answer to: how much of that mined signal is
+actually correct, and how much of an embedding model's apparent skill on
+Lean benchmarks is genuine understanding versus exploitable lexical
+overlap? We build PSEB, a kernel-free benchmark whose organizing
+principle is that this question must be answered quantitatively, not
+asserted.
+
+\noindent\textbf{Study II contributions.} (4)~Eight deterministic
+retrieval-style tasks over normalised Lean~4 proof states, built
+reproducibly from 303,870 proof steps with no kernel in the loop.
+(5)~A silver-vs-gold validation of mined premise labels with a quantified
+recall ceiling, and a leakage analysis under two splits, rather than
+assuming a mined benchmark's labels or its train/test separation are
+clean. (6)~A renaming-sensitivity probe that drives two real baselines
+(BM25, MiniLM) below chance, a direct benchmark-side analogue of Study I's
+gameable lexical prior (Sec.~\ref{sec:discussion}), plus a documented
+unicode-normalisation construction bug and bootstrap-confidence-interval
+baselines released alongside all builders and tests.
+
+\bigskip
+\noindent{\large\bfseries Part I --- ProofFilter: Calibrated Selection}
+\medskip
 
 \section{The Selection Problem, and a Filter for It}
 \label{sec:pipeline}
@@ -517,8 +594,8 @@ Config & Kernel solve & Gen.\ recall & Kernel calls/thm \\
 Baseline (first-4) & 12.1\% $\pm$ 1.8 & 13.2\% & 4.0 \\
 Symbolic-only & 14.4\% $\pm$ 1.0 & 15.1\% & 4.0 \\
 \rowcolor{scorergreen!12}
-\textbf{\ProofFilter~(V5 scorer+CCP, guard off)} & \textbf{71.8\% $\pm$ 0.3} & \textbf{89.6\%} & 4.0 \\
-\ProofFilter+Guard~(V5+CCP+guard) & 55.8\% $\pm$ 0.7 & 64.6\% & 4.0 \\
+\textbf{\ProofFilter~(V5+CCP, guard off)} & \textbf{71.8\% $\pm$ 0.3} & \textbf{89.6\%} & 4.0 \\
+\ProofFilter+Guard~(V5+CCP) & 55.8\% $\pm$ 0.7 & 64.6\% & 4.0 \\
 Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
 \bottomrule
 \end{tabular}
@@ -738,6 +815,7 @@ number should be read as evidence for this generator/benchmark pairing,
 not yet as a generator-agnostic constant.
 
 \noindent\textbf{Train/test leakage, found and fixed, scoped explicitly.}
+\sloppy
 A 2026-10-04 code-release audit found that V9-v4's hard-negative mining
 (Sec.~\ref{sec:pipeline}) had trained on the same 438-theorem DeepSeek/miniF2F
 corpus used elsewhere for evaluation, with no held-out split: the model
@@ -758,7 +836,9 @@ hard-negative-refined scorer still beats the base scorer on this honest,
 held-out comparison (92.4\% vs.\ 83.2\% step-1 recovery), so the leakage
 did not manufacture the effect it was measuring, but the original N=438
 numbers should not be cited as a clean result.
+\par\fussy
 
+\sloppy
 The replay audit itself is three-seed (a five-seed loop died
 after three); across all three seeds the refined scorer trails V5+CCP
 (50.5\%/53.7\%/54.1\% vs.\ 55.0\%/56.2\%/56.2\%), so its
@@ -774,7 +854,9 @@ average 83 vs.\ 112 characters), and the failures skew toward harder
 competition problems (e.g.\ AIME). The gap is concentrated in longer,
 more complex proofs, consistent with Mathlib drift accumulating across
 more lemma calls, rather than being a random or difficulty-independent
-artifact of the harness. A diagnostic probe that scores all 8 closers on
+artifact of the harness.
+\sloppy
+A diagnostic probe that scores all 8 closers on
 each of 244 miniF2F statements and checks every one at the kernel
 confirms this directly: \texttt{linarith} is top-ranked on 97.1\% of the
 244 statements yet solves only 23 of them, while \texttt{nlinarith},
@@ -790,6 +872,7 @@ statement) closes it immediately with two square-nonnegativity hints. In
 other words,
 the refined scorer has partly learned to prefer certain tactic
 \emph{identities} over judging whether a tactic fits the specific goal.
+\par\fussy
 
 \begin{leanlisting}{Listing~1 \,--\, Tactic-identity bias, a real kernel-checked instance (Sec.~\ref{sec:limits})}
 \textcolor{gray}{-- miniF2F statement (index 4 of the kernel-verified eval's 244):}\\
@@ -853,6 +936,171 @@ pending. None of these qualifications
 touches the central claim: on realistic candidate pools, selection
 quality dominates, and it is cheap.
 
+Study I's scorer is trained on silver (state, tactic) pairs mined
+automatically from Mathlib, the same kind of mined label every
+retrieval- or ranking-based component in this subfield ultimately
+depends on. Study II turns the same measure-don't-assume standard this
+paper has applied to selection onto those labels themselves.
+
+\bigskip
+\noindent{\large\bfseries Part II --- PSEB: Calibrating a Kernel-Free Benchmark}
+\medskip
+
+\section{PSEB: A Proof-State Embedding Benchmark}
+\label{sec:pseb}
+Benchmarks for neural theorem proving usually assume their labels. PSEB
+inverts this: the benchmark is kernel-free by construction (no Lean
+kernel call is needed to score a prediction), and its contribution is the
+\emph{calibration record} around the labels -- how much they can be
+trusted, and exactly where they cannot. We release eight deterministic
+tasks over normalised Lean~4 proof states, built from 303,870 proof
+steps across 64,031 theorems, together with a silver-vs-gold validation
+of the premise labels, a leakage analysis under two splits, a documented
+normalisation pitfall, and modest baselines reported with bootstrap
+confidence intervals. Numbers below are single-seed ($n{=}1000$) point
+estimates unless noted; seeds 1--2 confirm stability.
+
+\subsection{Tasks}
+\label{sec:psebtasks}
+From the trace we normalise every proof state (unicode-first hypothesis
+renaming to $v_0, v_1, \ldots$ by first appearance, SHA-1 canonical hash,
+pure-ASCII transliteration) and split whole theorems by file (seed 0):
+6,422 test theorems, 30,856 test steps. Table~\ref{tab:psebtasks}
+summarises the eight tasks.
+
+\begin{table}[h]
+\centering
+\small
+\caption{The eight PSEB tasks (test split).}
+\label{tab:psebtasks}
+\begin{tabular}{p{0.7cm}p{6.6cm}r}
+\toprule
+\rowcolor{tablehead}
+Task & Definition & $n$ \\
+\midrule
+T1 & state $\to$ premises (silver: dotted identifiers mined from tactic \texttt{[\ldots]}) & 5,695 \\
+T2 & state $\to$ tactic (multi-positive by canonical state hash) & 30,856 \\
+T3 & (before, after) $\to$ tactic & 30,856 \\
+T4 & duplicate states by hash (sanity check) & 3,516 \\
+T5 & duplicate statements by hash (sanity check) & 55 \\
+T6 & tactic applicability, 1 observed + 4 assumed negatives (lower bound) & 154,280 \\
+T7 & renaming-sensitivity probe: anchor vs.\ renamed variant + 9 negatives & 30,358 \\
+T8 & statement $\to$ subject area (25 areas) & 6,418 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+T4/T5 are sanity checks (both baselines score 1.000, as designed). T7's
+renaming covers hypotheses declared alone on their line (multi-binder
+lines are untouched) -- a \emph{partial} renaming, already enough to
+break both baselines (Sec.~\ref{sec:psebbaselines}).
+
+\subsection{Labels Measured, Not Assumed}
+\label{sec:psebcalibration}
+\noindent\textbf{Silver vs.\ gold (T1).} Against 255,320 LeanDojo-annotated
+steps \cite{yang2023leandojo}, bracket-mined premise labels give micro
+precision 0.954 and recall 0.404. The loss is structured, not random:
+39.3\% of gold premises never occur inside brackets at all (recall
+ceiling 0.607 for \emph{any} bracket mining), and recall tracks the
+tactic mix -- \texttt{rw} 0.672, \texttt{simp} 0.687, \texttt{dsimp}
+0.893 vs.\ \texttt{exact} 0.022, \texttt{apply} 0.013. A consumer of
+this benchmark can predict label completeness from their slice's tactic
+profile, rather than treating every label as equally trustworthy.
+
+\noindent\textbf{Leakage.} 26 of 4,506 test states (0.58\%) have a
+canonical-hash twin in train under LeanDojo's random split; under our
+file split, 9 of 30,856 states (0.03\%) and 30 of 6,418 statements
+(0.47\%) do. We report both splits rather than only the more flattering
+one.
+
+\subsection{Baselines}
+\label{sec:psebbaselines}
+Table~\ref{tab:psebresults} reports four baselines: BM25
+\cite{robertson2009bm25}, all-MiniLM-L6-v2 \cite{wang2020minilm},
+LeanDojo's ReProver retriever \cite{yang2023leandojo}, and a
+train-frequency prior. The cross-task pattern, confirmed by bootstrap
+95\% confidence intervals over seeds 1--2 ($n{=}2000$), is: \textbf{lexical
+wins on exact names} (T1: BM25 MRR 0.415 [0.401, 0.429] vs.\ MiniLM 0.375
+[0.357, 0.393]; T6: 0.541 [0.520, 0.564] vs.\ 0.470 [0.449, 0.491] --
+non-overlapping), \textbf{neural wins on topic semantics} (T8: 0.952
+vs.\ 0.895), and \textbf{a rough tie on tactic prediction} (T2: BM25
+0.268 [0.252, 0.283] vs.\ MiniLM 0.305 [0.287, 0.323] -- overlapping; no
+reliable neural edge). A train-frequency prior (``guess the most common
+tactics'') scores MRR 0.210/0.204 with R@1 0.175 -- its rank-1 nearly
+matches BM25's, but its recall is flat in $k$ (0.21 $\to$ 0.23) while the
+real methods reach 0.43--0.44: their edge is ranking depth, not rank-1
+accuracy. ReProver leads T1 (MRR 0.602, R@1 0.346), but this is a
+\emph{system} comparison, not an apples-to-apples retriever comparison:
+its candidates carried statement text for 26.2\% of mentions, and while
+coverage is symmetric between positives (26.6\%) and distractors
+(26.2\%), statement text may still help true positives differentially,
+so the exact matched-representation margin is unpinned.
+
+\begin{table}[h]
+\centering
+\small
+\caption{PSEB baseline results, seed 0, $n{=}1000$. Best non-system
+result bold per row.}
+\label{tab:psebresults}
+\begin{tabular}{llcccc}
+\toprule
+\rowcolor{tablehead}
+Task & Metric & Rand. & BM25 & MiniLM & ReProver \\
+\midrule
+T1 & MRR & 0.070 & 0.417 & 0.361 & \textbf{0.602} \\
+   & R@10 & 0.087 & \textbf{0.864} & 0.480 & 0.711 \\
+T2 & MRR & 0.052 & 0.268 & \textbf{0.301} & --- \\
+T3 & MRR & 0.049 & 0.275 & \textbf{0.289} & --- \\
+T6 & acc@1 & 0.187 & \textbf{0.569} & 0.485 & --- \\
+\rowcolor{kernelred!10}
+T7 & acc@1 & 0.099 & 0.015 & 0.038 & --- \\
+T8 & acc & 0.075 & 0.895 & \textbf{0.952} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{keyfinding}{PSEB's sharpest finding: surface matching can be worse than useless}
+T7's renaming probe scores \emph{both} real baselines below the 0.099
+chance rate (BM25 0.015, MiniLM 0.038): once hypothesis names are
+systematically renamed, the lexical and shallow-semantic signal both
+methods otherwise rely on becomes \emph{anti-correlated} with the right
+answer. This is the benchmark-label-side counterpart of Study I's
+gameable lexical prior (Sec.~\ref{sec:limits}) -- two independent
+instruments, calibrated two different ways, finding the same failure
+mode in formal-mathematics signal.
+\end{keyfinding}
+
+\section{Discussion: A Shared Failure Mode}
+\label{sec:discussion}
+Study I and Study II were built independently, by
+different instruments (a real Lean kernel; gold-annotated labels and a
+renaming probe) asking different questions (is this candidate worth
+verifying? is this label correct?), yet they converge on the same
+underlying warning. In Study I, the lexical prior $\rho$ -- goal-token
+overlap, a cheap and generally useful signal -- is gameable: a candidate
+that merely echoes goal tokens back outranks the real proof 22--65\% of
+the time depending on how much weight the shortcut gets
+(Sec.~\ref{sec:limits}), and the hard-negative-refined scorer separately
+learns to prefer certain tactic \emph{identities} almost independent of
+whether they fit the goal (Listing~\ref{lst:bias}). In Study II, the
+same shape of failure appears from the opposite direction: BM25 and
+MiniLM both do well whenever surface lexical overlap happens to track
+the right answer (T1, T6), but T7's renaming probe, which breaks that
+overlap while leaving the underlying mathematics unchanged, drives both
+\emph{below chance} (Sec.~\ref{sec:psebbaselines}). In both studies, a
+signal that looks like understanding under normal conditions turns out,
+once stress-tested, to be tracking something shallower -- token identity,
+not semantic or logical fit.
+
+The practical implication is the same in both studies: do not trust a
+lexical or surface-level signal's apparent accuracy as evidence it has
+learned the underlying task, in selection or in retrieval, without a
+stress test designed to break the shortcut specifically (a renaming
+probe, an adversarial lexical-echo probe, or in the strongest case, a
+real kernel). Where such a check is cheap -- as it is for both studies
+here -- there is little excuse not to run it before trusting the number
+it would otherwise let through uninspected.
+
 \section{Related Work}
 Most recent progress in neural theorem proving comes from scaling and
 better training of the generator: hypertree/search-guided proof search
@@ -881,33 +1129,57 @@ selection filter evaluated against a frontier prover's actual released
 output, with every selection checked by the real kernel rather than by
 some proxy: synthetic-noise benchmarks remain the norm.
 
-\section{Conclusion}
-The field has spent its effort on the generator and left selection to
-heuristics, treating it as plumbing rather than as a place where real
-gains are available. Our results suggest that view is wrong: the
-neglected half repays attention on its own terms. A lightweight,
-model-agnostic selection layer, requiring no changes to the generator,
-recovers 91\% of the oracle ceiling on realistic candidate pools at
-identical kernel budget, and costs milliseconds per candidate against a
-kernel call that costs two orders of magnitude more. Our stage ablation
-further shows that these gains are not evenly spread across a pipeline's
-stages: a cheap symbolic guard can trade quality for speed rather than
-adding to it, and a pruning rule can be a documented no-op that is worth
-measuring anyway. We release the replay-audit protocol so future filters
-can be tested against realistic, released-proof distractors instead of
-synthetic noise that flatters any ranker, and we offer the hard-negative
-inversion finding as a standing warning: a benchmark that cannot punish a
-bad ranker cannot be trusted to reward a good one. Selection deserves to
-be a first-class research object in its own right, with its own
-benchmarks, ablations, and failure modes; we have made a start, and the
-natural next step is closing the loop with a live generator.
+LeanDojo's ReProver \cite{yang2023leandojo} established retrieval-augmented
+premise selection for Lean and released the mined (state, tactic) and
+premise-mention corpus that PSEB itself builds on and calibrates;
+PSEB's silver-vs-gold validation (Sec.~\ref{sec:psebcalibration}) is a
+direct quantification of how much that corpus's bracket-mined labels can
+be trusted, rather than a competing retrieval system. BM25
+\cite{robertson2009bm25} and MiniLM \cite{wang2020minilm} are standard,
+well-understood baselines in general text retrieval; PSEB's contribution
+is not either method but the renaming-sensitivity probe
+(Sec.~\ref{sec:psebbaselines}) that stress-tests both specifically for
+reliance on surface lexical overlap, a check general-domain retrieval
+benchmarks rarely run because renaming an entity usually changes its
+meaning, whereas renaming a bound hypothesis variable in Lean never does.
 
-\noindent\textbf{Code and data availability.} All code, cached kernel
-verdicts, and a claim-by-claim map from every number in this paper to the
+\section{Conclusion}
+Both studies in this paper answer the same question in different parts of
+the neural-theorem-proving stack: how much of what we assume about a
+signal survives being measured against ground truth? Study I shows that
+the field has spent its effort on the generator and left selection to
+heuristics, treating it as plumbing rather than as a place where real
+gains are available; a lightweight, model-agnostic selection layer,
+requiring no changes to the generator, recovers 91\% of the oracle
+ceiling on realistic candidate pools at identical kernel budget, and
+costs milliseconds per candidate against a kernel call that costs two
+orders of magnitude more. Its stage ablation shows these gains are not
+evenly spread across a pipeline's stages: a cheap symbolic guard can
+trade quality for speed rather than adding to it, and a pruning rule can
+be a documented no-op that is worth measuring anyway. Study II shows the
+same discipline applies one level down, to the benchmarks selection
+components are trained and evaluated on: a kernel-free benchmark's mined
+labels are not automatically trustworthy, and the same lexical shortcuts
+that make a selector gameable (Study I) make a retrieval baseline fail a
+renaming probe outright (Study II). We release the replay-audit protocol
+and PSEB's full builders, tests, and baselines so future work can run both
+kinds of check by default rather than as an afterthought: a benchmark that
+cannot punish a bad ranker cannot be trusted to reward a good one, and a
+label that has never been checked against gold cannot be trusted to mean
+what it claims. Selection and benchmark calibration both deserve to be
+first-class research objects in their own right; we have made a start on
+each, and the natural next steps are closing the Study I loop with a live
+generator and extending Study II's renaming-sensitivity methodology to
+retrieval-augmented generation itself.
+
+\noindent\textbf{Code and data availability.} Study I's code, cached
+kernel verdicts, and a claim-by-claim map from every number to the
 script that produced it are available at the project repository
 (\url{https://github.com/still-rollin/prooffilter}), including a
 reproducibility document and the pinned environment used for the kernel
-figures (Lean~4.26.0, torch~2.10.0).
+figures (Lean~4.26.0, torch~2.10.0). Study II's builders, tests, and
+baseline code are released alongside it \textbf{[repository link to be
+added before submission]}.
 
 \appendix
 \section{Formal Properties and Additional Examples}

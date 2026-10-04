@@ -863,7 +863,7 @@ confirms this directly: \texttt{linarith} is top-ranked on 97.1\% of the
 244 statements yet solves only 23 of them, while \texttt{nlinarith},
 \texttt{norm\_num}, \texttt{simp}, \texttt{positivity}, and \texttt{aesop}
 are never ranked first despite \texttt{nlinarith}, \texttt{norm\_num}, and
-\texttt{aesop} each solving 26--32 statements on their own. Listing~\ref{lst:bias}
+\texttt{aesop} each solving 26--32 statements on their own. Listing~1
 shows one concrete instance of this, taken directly from the diagnostic
 set and checked at the real kernel: V9-v4 ranks \texttt{linarith}
 highest on this goal by a wide margin over every other closer, yet Lean
@@ -893,7 +893,6 @@ the refined scorer has partly learned to prefer certain tactic
 both candidates genuinely scored and kernel-checked, not constructed for
 illustration. \texttt{R} abbreviates $\mathbb{R}$ for monospace.
 \end{leanlisting}
-\label{lst:bias}
 
 A
 debiasing fine-tune (checkpoint v9\_v5) that targets this directly was
@@ -1080,7 +1079,7 @@ merely echoes goal tokens back outranks the real proof 22--65\% of the
 time, depending on how much weight the shortcut is given
 (Sec.~\ref{sec:limits}). The hard-negative-refined scorer shows a related
 pattern, learning to prefer certain tactic \emph{identities} almost
-independently of whether they fit the goal (Listing~\ref{lst:bias}). In
+independently of whether they fit the goal (Listing~1). In
 Study II, the same shape of failure appears from the opposite direction.
 BM25 and MiniLM both perform well whenever surface lexical overlap
 happens to track the right answer (T1, T6), but T7's renaming probe
@@ -1334,7 +1333,7 @@ tactic string is rejected on $st_1$ (whose goal, $n{+}1{=}1$, is not a
 disjunction) and accepted on $st_2$ (whose goal, $P\lor Q$, is), showing
 the typing category judges the candidate against its specific goal rather
 than pattern-matching the tactic name alone, the opposite failure mode
-from the one the scorer exhibits in Listing~\ref{lst:bias}.
+from the one the scorer exhibits in Listing~1.
 
 \noindent\textbf{Lexical-prior gameability, end to end.} Sec.~\ref{sec:limits}
 reports that goal-token-copy attacks outrank ground truth 22--65\% of the

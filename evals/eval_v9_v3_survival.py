@@ -30,6 +30,19 @@ def main():
     with open(VOCAB_FILE) as f:
         vocab = json.load(f)
     theorems = [t for t in json.load(open(DATA_FILE)) if t.get("proof", "").strip()]
+    # HOLDOUT_ONLY restricts to the theorems NOT used by
+    # training.mine_hard_negatives_v4 (logs/holdout_theorems_v4.json), so
+    # V9-v4's reported survival number is a genuine held-out result rather
+    # than overlapping its own hard-negative training corpus (code-release
+    # audit fix, 2026-10-04). Default off for backward compatibility with
+    # other callers of this script/file.
+    if os.environ.get("HOLDOUT_ONLY", "0") == "1":
+        with open("logs/holdout_theorems_v4.json") as f:
+            holdout_names = set(json.load(f)["holdout_names"])
+        before = len(theorems)
+        theorems = [t for t in theorems if t["name"] in holdout_names]
+        print(f"HOLDOUT_ONLY=1: restricted {before} -> {len(theorems)} theorems "
+              f"(held out from V9-v4's hard-negative mining)")
     hard = os.environ.get("HARD_NOISE", "1") == "1"
     pool = [st for t in theorems for st in (t.get("steps") or t["proof"].split("\n"))] if hard else None
     print(f"Theorems: N={len(theorems)} | seeds={SEEDS} | hard_noise={hard}")

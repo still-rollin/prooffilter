@@ -68,27 +68,54 @@ Same idea as above, but on a different, independent set of 241 problems,
 | Setup | Solve rate |
 |---|---:|
 | First 4, no ranking | 10.0% ± 1.0 |
-| Rule-based filter only | 13.9% ± 0.9 |
-| Full pipeline (base scorer) | 13.6% ± 0.3 |
-| Full pipeline (hardened scorer) | 16.8% ± 0.5 |
+| Rule-based filter only | 13.4% ± 1.2 |
+| Full pipeline (base scorer) | 12.8% ± 0.3 |
+| Full pipeline (hardened scorer) | 17.8% ± 0.3 |
 
 Best possible score here: 28.2% (68 of 241 problems).
-Script: `evals/kernel_verified_eval_multiseed.py`. Cache:
-`logs/kernel_eval_state.json`.
+Script: `evals/kernel_verified_eval_multiseed.py` (now includes the
+hardened-scorer row by default). Cache: `logs/kernel_eval_state.json`.
+
+**2026-10-04 update:** these numbers (and the hardened scorer's own
+weights) were refreshed after a code-release audit found the hardened
+scorer's hard-negative mining had trained on the same 438-theorem corpus
+Table 3 evaluates on — see Table 3's note below for the full story. The
+base-scorer row also moved slightly (13.6%→12.8%) because an unrelated
+guard rewrite from 2026-09-29 (`fcd6285`) hadn't been re-propagated into
+this cached figure until now; this re-run reflects the current, correct
+guard code.
 
 ## Table 3 — does it still work when most of the pool is noise?
 
-438 problems, each proof step surrounded by 30 noisy or wrong
+**Train/test leakage fix (2026-10-04):** the hardened scorer's
+hard-negative mining (`training/mine_hard_negatives_v4.py`) drew its
+negatives from the same 438-theorem DeepSeek/miniF2F corpus this table
+evaluates survival on — the model was fine-tuned on (a subset of) the
+very theorems it was then "tested" on, so the old numbers below weren't a
+clean held-out result. Fixed by splitting the 438 theorems once,
+deterministically, into 351 used for mining and 87 held out
+(`logs/holdout_theorems_v4.json`); the hardened scorer was retrained on
+mining restricted to the 351, and every row below — not just the
+hardened scorer's — is now computed on the same 87 held-out theorems for
+a fair, like-for-like comparison:
+
+87 held-out problems, each proof step surrounded by 30 noisy or wrong
 alternatives, searching 4 steps deep, 5 seeds:
 
 | Setup | Gets the right first step | Still on the right path after 4 steps |
 |---|---:|---:|
-| First 4, no ranking | 13.5% ± 1.7 | 0.1% ± 0.1 |
-| Rule-based filter only | 19.1% ± 2.7 | 0.7% ± 0.3 |
-| Full pipeline (base scorer) | 83.9% ± 0.6 | 39.5% ± 1.1 |
-| Full pipeline (hardened scorer) | 88.3% ± 0.6 | 57.5% ± 0.8 |
+| First 4, no ranking | 12.9% ± 4.3 | 0.0% ± 0.0 |
+| Rule-based filter only | 19.3% ± 3.5 | 0.0% ± 0.0 |
+| Full pipeline (base scorer) | 83.2% ± 1.0 | 35.6% ± 3.8 |
+| Full pipeline (hardened scorer) | 92.4% ± 1.9 | 53.1% ± 1.7 |
 
-Scripts: `evals/prover_loop_seeded.py`, `evals/eval_v9_v3_survival.py`.
+The hardened scorer still beats the base scorer on this honest,
+held-out split — the earlier leakage didn't manufacture the effect, but
+the old N=438 numbers shouldn't be cited as a clean result.
+
+Scripts: `evals/prover_loop_seeded.py`, `evals/eval_v9_v3_survival.py`
+(`HOLDOUT_ONLY=1` restricts to the 87 held-out theorems),
+`training/mine_hard_negatives_v4.py` (now theorem-split-aware).
 Deeper/wider search variants (22.1% survival 8 steps deep under harsher
 noise; 47.4% → 76.6% when doubling how many candidates are kept at each
 step) come from the same script with `HARD_NOISE=1` and the `DEPTH`/
@@ -109,7 +136,7 @@ step) come from the same script with `HARD_NOISE=1` and the `DEPTH`/
 | The scorer was trained on 303,227 real Mathlib proof steps | `logs/train.log` |
 | Our 2-layer scorer design beats a bulkier 4-layer alternative on the balance of recall vs. rejecting bad guesses (89.3%/10.8% vs. 60.3%/41.8%) | `evals/eval_cross_massive_final.py` |
 | The adaptive cutoff makes no difference under our fixed budget — we checked candidate by candidate rather than assuming it | `evals/ablate_replay_selection.py` (876/876 agreement) |
-| An early attempt to harden the scorer against plausible-but-wrong guesses backfired and made it rank correct proofs *below* random junk; mining training examples from the right kind of source instead fixed it | `training/mine_hard_negatives_v3.py` → `finetune_v9_v3.py` (the fix) → `mine_hard_negatives_v4.py` → `finetune_v9_v4.py` (the version used in Tables 2–3) |
+| An early attempt to harden the scorer against plausible-but-wrong guesses backfired and made it rank correct proofs *below* random junk; mining training examples from the right kind of source instead fixed it | `training/mine_hard_negatives_v3.py` → `finetune_v9_v3.py` (the fix) → `mine_hard_negatives_v4.py` → `finetune_v9_v4.py` (the version used in Tables 2–3; as of 2026-10-04, mining is restricted to a 351-theorem train split so the held-out 87 used for Table 3 are never seen in training — see Table 3's note) |
 
 Worth repeating: none of the filter, the scorer, or the cutoff is a new
 idea by itself. What this project actually contributes is the testing
@@ -122,8 +149,8 @@ mistake above.
 
 | What we found | Script |
 |---|---|
-| The hardened scorer actually does *worse* than the base scorer on the headline replay test (50.9%/51.1% vs. 55.0%/56.2%) | `evals/ablate_replay_selection.py` seed-by-seed rows |
-| The hardened scorer ranks `positivity` first on 45% of 244 statements, yet it never solves any of them; meanwhile `omega`, `nlinarith`, and `simp` solve dozens of statements but are never ranked first — it's learned to prefer certain tactic names over actually checking whether they fit | `evals/diagnose_tactic_bias.py` |
+| The hardened scorer actually does *worse* than the base scorer on the headline replay test (50.5%/53.7%/54.1% vs. 55.0%/56.2%/56.2%) | `evals/ablate_replay_selection.py` / `evals/deepseek_replay_audit.py` (`REPLAY_CONFIGS=ccp_v9_v4`) seed-by-seed rows |
+| The hardened scorer ranks `linarith` first on 97.1% of 244 statements, yet it solves only 23 of them; meanwhile `nlinarith`, `norm_num`, and `aesop` each solve 26-32 statements on their own but are never ranked first — it's learned to prefer certain tactic names over actually checking whether they fit | `evals/diagnose_tactic_bias.py` |
 | An attempt to fix that preference bias was inconclusive (9 out of 10 on a tiny pilot test, no better than before) | `training/mine_hard_negatives_v5.py` → `finetune_v9_v5.py` |
 | The rule-based filter throws away the correct proof on about 28% of replay problems where the scorer alone would have kept it; it misjudges real Mathlib steps 8.5% of the time | `evals/ablate_replay_selection.py`; `evals/eval_fast_symbolic_large.py` |
 | A cheap shortcut in the scorer (rewarding word-overlap with the goal) can be gamed: simply echoing goal words back fools it 22%→65% of the time depending on how much weight the shortcut gets | `evals/ablate_lexical_prior.py` |

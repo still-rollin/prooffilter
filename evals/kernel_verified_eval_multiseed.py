@@ -25,7 +25,11 @@ from evals.kernel_verified_eval import (
 )
 
 SEEDS = [42, 43, 44, 45, 46]
-CONFIGS = ["baseline", "symbolic_only", "ccp_v5", "ccp_v9"]
+# ccp_v9_v4 added 2026-10-04: Table 2's paper-reported row ("ProofFilter
+# V9-v4+CCP") was not actually reproducible by running this script with its
+# prior default CONFIGS (code-release audit finding) -- it is the paper's
+# headline config for this table and belongs in the default set.
+CONFIGS = ["baseline", "symbolic_only", "ccp_v5", "ccp_v9", "ccp_v9_v4"]
 
 
 def main():

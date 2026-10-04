@@ -82,8 +82,8 @@ plt.close(fig)
 fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2))
 
 k_labels = ["Baseline", "Symbolic-\nonly", "V5+CCP", "V9-v4+CCP"]
-k_solve = [10.0, 13.9, 13.6, 16.8]
-k_err = [1.0, 0.9, 0.3, 0.5]
+k_solve = [10.0, 13.4, 12.8, 17.8]
+k_err = [1.0, 1.2, 0.3, 0.3]
 k_colors = ["#9e9e9e", "#9e9e9e", "#558b2f", "#1b5e20"]
 ax = axes[0]
 xb = np.arange(len(k_labels))
@@ -95,10 +95,10 @@ ax.set_ylim(0, 20)
 ax.set_title("Kernel-verified\nselection (N=241)", fontsize=9)
 
 s_labels = ["Baseline", "Symbolic-\nonly", "V5+CCP", "V9-v4+CCP"]
-step1 = [13.5, 19.1, 83.9, 88.3]
-step1_err = [1.7, 2.7, 0.6, 0.6]
-depth4 = [0.1, 0.7, 39.5, 57.5]
-depth4_err = [0.1, 0.3, 1.1, 0.8]
+step1 = [12.9, 19.3, 83.2, 92.4]
+step1_err = [4.3, 3.5, 1.0, 1.9]
+depth4 = [0.0, 0.0, 35.6, 53.1]
+depth4_err = [0.0, 0.0, 3.8, 1.7]
 ax = axes[1]
 xs = np.arange(len(s_labels))
 w = 0.35
@@ -110,7 +110,7 @@ ax.set_xticks(xs)
 ax.set_xticklabels(s_labels, fontsize=8)
 ax.set_ylim(0, 100)
 ax.legend(frameon=False, fontsize=7, loc="upper left")
-ax.set_title("Path survival under\nadversarial noise (N=438)", fontsize=9)
+ax.set_title("Path survival under\nadversarial noise (N=87,\nheld out from V9-v4 training)", fontsize=9)
 
 fig.tight_layout()
 fig.savefig(os.path.join(OUT, "kernel_survival.pdf"))

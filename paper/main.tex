@@ -36,9 +36,10 @@
 
 % A colored callout for a headline/deployment-recommendation statement.
 \newtcolorbox{keyfinding}[1]{
-  enhanced, breakable, colback=keyfindbg, colframe=scorergreen!60!black,
-  colbacktitle=scorergreen, coltitle=white, fonttitle=\bfseries\small,
-  title={#1}, boxrule=0.6pt, arc=1.5mm, left=2mm, right=2mm, top=1mm, bottom=1mm
+  enhanced, breakable, colback=keyfindbg, colframe=black!60,
+  coltitle=black, fonttitle=\bfseries\itshape\small,
+  attach title to upper, title={#1.\ }, boxrule=0.4pt, arc=0.5mm,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, boxsep=0.5mm
 }
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}%
@@ -65,9 +66,9 @@
 
 \begin{document}
 
-\title{Measured, Not Assumed: Calibrated Selection and Benchmark Evidence\\
-for Neural Theorem Proving}
-\titlerunning{Measured, Not Assumed: Calibrated Evidence for Neural Theorem Proving}
+\title{Calibrated Selection and Benchmark Evaluation\\
+for Neural Theorem Proving in Lean~4}
+\titlerunning{Calibrated Selection and Benchmark Evaluation for Neural Theorem Proving}
 
 \author{Ayaan Siddiqui \and Vignesh Karri \and Manas Tripathi \and Akella Amruta \and Raghunath Reddy Madireddy}
 \authorrunning{Siddiqui et al.}
@@ -80,14 +81,15 @@ Jawahar Nagar, Kapra Mandal, Medchal District, Telangana 500078, India\\
 \maketitle
 
 \begin{abstract}
-Neural theorem proving rests on two kinds of trust that are rarely
-checked: trust that a generated candidate is worth a kernel call, and
-trust that a benchmark's labels mean what they claim. This paper measures
-both instead of assuming either, through two independent, ground-truth-calibrated
-studies that share one thesis -- lexical and surface-level signal is
-seductive and routinely misleading in formal mathematics, and only
-checking against a real kernel or real gold labels reveals where it
-breaks.
+This paper presents two independent studies in neural theorem proving
+for Lean~4, each concerned with a quantity that is usually assumed
+rather than checked. The first studies whether a generated tactic
+candidate is worth a kernel call; the second studies whether a
+benchmark's labels mean what they claim. Taken together, the two studies
+point to a common pattern: lexical and surface-level signal is often
+predictive enough to be mistaken for genuine understanding, and only
+checking against a real kernel or gold-standard labels reveals where it
+fails.
 
 \noindent\textbf{Study I (\ProofFilter, selection).}
 Neural theorem provers are generate-and-verify systems, yet the literature
@@ -153,23 +155,24 @@ available (see Code and Data Availability).
 \end{abstract}
 
 \section{Introduction}
-Two numbers rarely get checked in neural theorem proving: how likely a
-generated candidate actually is to be worth a kernel call, and how
-accurate the labels in the benchmarks we train and evaluate against
-actually are. Both are usually assumed. This paper presents two
-independent studies that measure each instead. Study I
-(Sec.~\ref{sec:pipeline}--\ref{sec:limits}) asks whether a cheap
-selection layer can be trusted to predict kernel acceptance, and answers
-it only by submitting every selection to the real Lean kernel. Study II
-(Sec.~\ref{sec:pseb}) asks whether the silver labels a selection
-scorer like Study I's is trained on can be trusted, and answers it by
-validating a sample against gold annotations and quantifying exactly how
-much signal is lost. Independently, both studies converge on the same
-warning: lexical and surface-level signal (a tactic name, a token that
-overlaps the goal, an identifier that merely looks right) is predictive
-often enough to be dangerous, and only grounding a claim against a real
-kernel or a real gold label exposes where it fails
-(Sec.~\ref{sec:discussion}).
+This paper is organized around two quantities that are usually assumed
+rather than measured in neural theorem proving: how likely a generated
+candidate is to be worth a kernel call, and how accurate the labels in
+the benchmarks we train and evaluate against actually are. We present
+two independent studies that measure each quantity directly rather than
+taking it on faith. Study I (Sec.~\ref{sec:pipeline}--\ref{sec:limits})
+asks whether a cheap selection layer can be trusted to predict kernel
+acceptance, and answers the question by submitting every selection to
+the real Lean kernel. Study II (Sec.~\ref{sec:pseb}) asks whether the
+silver labels that a selection scorer such as Study I's is trained on
+can themselves be trusted, and answers it by validating a sample against
+gold annotations and quantifying how much signal is lost in the mining
+process. Although the two studies were conducted independently, they
+arrive at a related conclusion: lexical and surface-level signal, such
+as a tactic name or a token that happens to overlap the goal, is
+predictive often enough to be mistaken for genuine understanding, and
+only grounding a claim against a real kernel or a gold-standard label
+reveals where it fails (Sec.~\ref{sec:discussion}).
 
 \subsection*{Study I: ProofFilter}
 A neural theorem prover works by repeatedly proposing a tactic (a proof
@@ -256,9 +259,7 @@ gameable lexical prior (Sec.~\ref{sec:discussion}), plus a documented
 unicode-normalisation construction bug and bootstrap-confidence-interval
 baselines released alongside all builders and tests.
 
-\bigskip
-\noindent{\large\bfseries Part I --- ProofFilter: Calibrated Selection}
-\medskip
+We begin with Study I.
 
 \section{The Selection Problem, and a Filter for It}
 \label{sec:pipeline}
@@ -611,7 +612,7 @@ trades quality for the efficiency measured in Sec.~\ref{sec:cost}.}
 \label{fig:replay}
 \end{figure}
 
-\begin{keyfinding}{Headline result}
+\begin{keyfinding}{Summary}
 On realistic candidate pools built from a frontier prover's own released
 proofs, the neural scorer alone lifts kernel solve rate from 12.1\% to
 71.8\% (3-seed mean) -- a 5.9$\times$ gain over taking the first four
@@ -656,7 +657,7 @@ efficiency measured in Sec.~\ref{sec:cost} (86.7\% pruned, 6.4$\times$ speedup):
 real trade-off between a faster pipeline and a smaller number of correct
 proofs let through.
 
-\begin{keyfinding}{Deployment recommendation}
+\begin{keyfinding}{Remark}
 On realistic pools of this kind, deploy the scorer with CCP and
 \emph{without} the guard. The guard is an opt-in efficiency mode for when
 kernel budget, not solve rate, is the binding constraint, and it becomes
@@ -830,8 +831,8 @@ DeepSeek corpus; only Table~\ref{tab:survival} used V9-v4 evaluated on
 theorems from its own training corpus. The fix: we split the 438 theorems
 once, deterministically, into 351 for mining and 87 held out
 (\texttt{logs/holdout\_theorems\_v4.json}), retrained V9-v4 on mining
-restricted to the 351, and Table~\ref{tab:survival} now reports every row
--- not only V9-v4's -- on the same 87 held-out theorems. The
+restricted to the 351, and Table~\ref{tab:survival} now reports every
+row, not only V9-v4's, on the same 87 held-out theorems. The
 hard-negative-refined scorer still beats the base scorer on this honest,
 held-out comparison (92.4\% vs.\ 83.2\% step-1 recovery), so the leakage
 did not manufacture the effect it was measuring, but the original N=438
@@ -937,14 +938,10 @@ touches the central claim: on realistic candidate pools, selection
 quality dominates, and it is cheap.
 
 Study I's scorer is trained on silver (state, tactic) pairs mined
-automatically from Mathlib, the same kind of mined label every
+automatically from Mathlib, the same kind of mined label that every
 retrieval- or ranking-based component in this subfield ultimately
-depends on. Study II turns the same measure-don't-assume standard this
-paper has applied to selection onto those labels themselves.
-
-\bigskip
-\noindent{\large\bfseries Part II --- PSEB: Calibrating a Kernel-Free Benchmark}
-\medskip
+depends on. We turn now to Study II, which applies the same standard of
+evidence to those labels themselves.
 
 \section{PSEB: A Proof-State Embedding Benchmark}
 \label{sec:pseb}
@@ -995,7 +992,7 @@ renaming covers hypotheses declared alone on their line (multi-binder
 lines are untouched) -- a \emph{partial} renaming, already enough to
 break both baselines (Sec.~\ref{sec:psebbaselines}).
 
-\subsection{Labels Measured, Not Assumed}
+\subsection{Label Quality: Validation Against Gold Annotations}
 \label{sec:psebcalibration}
 \noindent\textbf{Silver vs.\ gold (T1).} Against 255,320 LeanDojo-annotated
 steps \cite{yang2023leandojo}, bracket-mined premise labels give micro
@@ -1059,7 +1056,7 @@ T8 & acc & 0.075 & 0.895 & \textbf{0.952} & --- \\
 \end{tabular}
 \end{table}
 
-\begin{keyfinding}{PSEB's sharpest finding: surface matching can be worse than useless}
+\begin{keyfinding}{Remark}
 T7's renaming probe scores \emph{both} real baselines below the 0.099
 chance rate (BM25 0.015, MiniLM 0.038): once hypothesis names are
 systematically renamed, the lexical and shallow-semantic signal both
@@ -1072,34 +1069,36 @@ mode in formal-mathematics signal.
 
 \section{Discussion: A Shared Failure Mode}
 \label{sec:discussion}
-Study I and Study II were built independently, by
-different instruments (a real Lean kernel; gold-annotated labels and a
-renaming probe) asking different questions (is this candidate worth
-verifying? is this label correct?), yet they converge on the same
-underlying warning. In Study I, the lexical prior $\rho$ -- goal-token
-overlap, a cheap and generally useful signal -- is gameable: a candidate
-that merely echoes goal tokens back outranks the real proof 22--65\% of
-the time depending on how much weight the shortcut gets
-(Sec.~\ref{sec:limits}), and the hard-negative-refined scorer separately
-learns to prefer certain tactic \emph{identities} almost independent of
-whether they fit the goal (Listing~\ref{lst:bias}). In Study II, the
-same shape of failure appears from the opposite direction: BM25 and
-MiniLM both do well whenever surface lexical overlap happens to track
-the right answer (T1, T6), but T7's renaming probe, which breaks that
-overlap while leaving the underlying mathematics unchanged, drives both
-\emph{below chance} (Sec.~\ref{sec:psebbaselines}). In both studies, a
-signal that looks like understanding under normal conditions turns out,
-once stress-tested, to be tracking something shallower -- token identity,
-not semantic or logical fit.
+Study I and Study II were built independently, with different
+instruments (a real Lean kernel in one case, gold-annotated labels and a
+renaming probe in the other) and different questions in mind: is this
+candidate worth verifying, and is this label correct. Despite that, they
+point to the same underlying problem. In Study I, the lexical prior
+$\rho$ is a cheap and generally useful signal, the token overlap between
+a goal and a candidate tactic, but it is gameable: a candidate that
+merely echoes goal tokens back outranks the real proof 22--65\% of the
+time, depending on how much weight the shortcut is given
+(Sec.~\ref{sec:limits}). The hard-negative-refined scorer shows a related
+pattern, learning to prefer certain tactic \emph{identities} almost
+independently of whether they fit the goal (Listing~\ref{lst:bias}). In
+Study II, the same shape of failure appears from the opposite direction.
+BM25 and MiniLM both perform well whenever surface lexical overlap
+happens to track the right answer (T1, T6), but T7's renaming probe
+breaks that overlap while leaving the underlying mathematics unchanged,
+and both baselines drop \emph{below chance}
+(Sec.~\ref{sec:psebbaselines}). In both studies, a signal that looks like
+understanding under ordinary conditions turns out, once stress-tested, to
+be tracking something shallower: token identity rather than semantic or
+logical fit.
 
-The practical implication is the same in both studies: do not trust a
-lexical or surface-level signal's apparent accuracy as evidence it has
-learned the underlying task, in selection or in retrieval, without a
-stress test designed to break the shortcut specifically (a renaming
-probe, an adversarial lexical-echo probe, or in the strongest case, a
-real kernel). Where such a check is cheap -- as it is for both studies
-here -- there is little excuse not to run it before trusting the number
-it would otherwise let through uninspected.
+The practical implication is the same in both studies. A lexical or
+surface-level signal's apparent accuracy is not by itself evidence that
+it has learned the underlying task, whether the task is selection or
+retrieval. Establishing that requires a test specifically designed to
+break the shortcut: a renaming probe, an adversarial lexical-echo probe,
+or, in the strongest case, a real kernel. Such a test is inexpensive in
+both studies reported here, which is reason enough to run it before
+trusting a number it would otherwise let through unexamined.
 
 \section{Related Work}
 Most recent progress in neural theorem proving comes from scaling and

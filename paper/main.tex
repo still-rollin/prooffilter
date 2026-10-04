@@ -9,6 +9,37 @@
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage[many]{tcolorbox}
+\tcbuselibrary{listings,skins,breakable}
+
+% Accent palette, shared with the Fig.~\ref{fig:pipeline} pipeline diagram:
+% guard=blue, scorer=green, ccp=orange, kernel=red.
+\definecolor{guardblue}{HTML}{1565C0}
+\definecolor{scorergreen}{HTML}{2E7D32}
+\definecolor{ccporange}{HTML}{E65100}
+\definecolor{kernelred}{HTML}{B71C1C}
+\definecolor{leanbg}{HTML}{F7F7F2}
+\definecolor{keyfindbg}{HTML}{EEF6EC}
+\definecolor{tablehead}{HTML}{E8EEF7}
+
+% A titled, colored box for a genuine Lean/kernel-verified listing. #1 = box
+% title. Monospace body, light background, colored rule and title bar so it
+% reads as a figure, not a wall of verbatim text.
+\newtcolorbox{leanlisting}[1]{
+  enhanced, breakable, colback=leanbg, colframe=guardblue!70!black,
+  colbacktitle=guardblue, coltitle=white, fonttitle=\bfseries\small,
+  title={#1}, boxrule=0.6pt, arc=1.5mm, left=2mm, right=2mm, top=1mm, bottom=1mm,
+  fontupper=\ttfamily\small
+}
+
+% A colored callout for a headline/deployment-recommendation statement.
+\newtcolorbox{keyfinding}[1]{
+  enhanced, breakable, colback=keyfindbg, colframe=scorergreen!60!black,
+  colbacktitle=scorergreen, coltitle=white, fonttitle=\bfseries\small,
+  title={#1}, boxrule=0.6pt, arc=1.5mm, left=2mm, right=2mm, top=1mm, bottom=1mm
+}
 \makeatletter
 \renewcommand\section{\@startsection{section}{1}{\z@}%
                        {-9\p@ \@plus -2\p@ \@minus -2\p@}%
@@ -363,14 +394,15 @@ rank-safety top-2 here, since fewer than 4 candidates survived the guard).}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{p{4.6cm}p{3.6cm}ccc}
 \toprule
+\rowcolor{tablehead}
 Candidate & $f_{\text{guard}}$ verdict & $\hat S(s,a)$ & $\in T(s)$? & $K(s,a)$ \\
 \midrule
-\texttt{norm\_num <;> rfl} (real proof) & pass & 1.192 & \checkmark\,(rank 1) & \textbf{accept} \\
-\texttt{sorry} & reject (placeholder) & -- & $\times$ & -- \\
-cross-theorem proof (\texttt{aime\_1983\_p1}) & pass & 0.977 & \checkmark\,(rank 2) & reject \\
-\texttt{exact fake\_div\_lemma\_99} & pass & 0.040 & $\times$ & reject \\
-\texttt{54 \% 6 = 0} (goal echo) & reject (goal echo) & -- & $\times$ & -- \\
-\texttt{rw [foo]]} (malformed) & reject (brackets) & -- & $\times$ & -- \\
+\texttt{norm\_num <;> rfl} (real proof) & \textcolor{scorergreen}{pass} & 1.192 & \checkmark\,(rank 1) & \textcolor{scorergreen}{\textbf{accept}} \\
+\texttt{sorry} & \textcolor{kernelred}{reject} (placeholder) & -- & $\times$ & -- \\
+cross-theorem proof (\texttt{aime\_1983\_p1}) & \textcolor{scorergreen}{pass} & 0.977 & \checkmark\,(rank 2) & \textcolor{kernelred}{reject} \\
+\texttt{exact fake\_div\_lemma\_99} & \textcolor{scorergreen}{pass} & 0.040 & $\times$ & \textcolor{kernelred}{reject} \\
+\texttt{54 \% 6 = 0} (goal echo) & \textcolor{kernelred}{reject} (goal echo) & -- & $\times$ & -- \\
+\texttt{rw [foo]]} (malformed) & \textcolor{kernelred}{reject} (brackets) & -- & $\times$ & -- \\
 \bottomrule
 \end{tabular}%
 }
@@ -460,10 +492,12 @@ The scorer-only row is the stage-ablation headline (see text).}
 \label{tab:replay}
 \begin{tabular}{lccc}
 \toprule
+\rowcolor{tablehead}
 Config & Kernel solve & Gen.\ recall & Kernel calls/thm \\
 \midrule
 Baseline (first-4) & 12.1\% $\pm$ 1.8 & 13.2\% & 4.0 \\
 Symbolic-only & 14.4\% $\pm$ 1.0 & 15.1\% & 4.0 \\
+\rowcolor{scorergreen!12}
 \textbf{V5 scorer only (no guard)} & \textbf{71.8\% $\pm$ 0.3} & \textbf{89.6\%} & 4.0 \\
 \ProofFilter~(V5+CCP, full pipeline) & 55.8\% $\pm$ 0.7 & 64.6\% & 4.0 \\
 Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
@@ -480,6 +514,14 @@ stage-ablation headline; adding the guard (\ProofFilter, full pipeline)
 trades quality for the efficiency measured in Sec.~\ref{sec:cost}.}
 \label{fig:replay}
 \end{figure}
+
+\begin{keyfinding}{Headline result}
+On realistic candidate pools built from a frontier prover's own released
+proofs, the neural scorer alone lifts kernel solve rate from 12.1\% to
+71.8\% (3-seed mean) -- a 5.9$\times$ gain over taking the first four
+candidates, recovering 91\% of the 79.0\% oracle ceiling at
+\emph{identical} kernel budget (Table~\ref{tab:replay}).
+\end{keyfinding}
 
 The oracle's 79.0\% (versus 0.9\% before an indentation-normalisation fix)
 confirms the harness handles multi-line released proofs faithfully. The V5
@@ -511,12 +553,18 @@ theorem-seeds tested, confirming it changes nothing under this budget. So
 on this pool the guard's contribution is not selection quality but the
 efficiency measured in Sec.~\ref{sec:cost} (86.7\% pruned, 6.4$\times$ speedup): a
 real trade-off between a faster pipeline and a smaller number of correct
-proofs let through. Accordingly, our deployment recommendation on
-realistic pools of this kind is the scorer with CCP and \emph{without}
-the guard; the guard remains useful as an opt-in efficiency mode when
-kernel budget, not solve rate, is the binding constraint, and is
-necessary on noisier candidate sources where it earns back more than it
-costs (Table~\ref{tab:kernel}, Table~\ref{tab:survival}). The
+proofs let through.
+
+\begin{keyfinding}{Deployment recommendation}
+On realistic pools of this kind, deploy the scorer with CCP and
+\emph{without} the guard. The guard is an opt-in efficiency mode for when
+kernel budget, not solve rate, is the binding constraint, and it becomes
+necessary rather than optional on noisier candidate sources where it
+earns back more than it costs (Table~\ref{tab:kernel},
+Table~\ref{tab:survival}).
+\end{keyfinding}
+
+The
 symbolic-only row barely moves on its own (14.4\% vs.\ 12.1\%) because
 the guard alone cannot rank candidates, only reject them. Caveats
 (Sec.~\ref{sec:limits}): the replay audit rests on three seeds (a
@@ -561,11 +609,13 @@ closes the goal, and \texttt{sorry} never counts.
 \label{tab:kernel}
 \begin{tabular}{lc}
 \toprule
+\rowcolor{tablehead}
 Configuration & Solve rate \\
 \midrule
 Baseline (first-$k$) & 10.0\% $\pm$ 1.0 \\
 Symbolic-only & 13.4\% $\pm$ 1.2 \\
 \ProofFilter~(V5+CCP) & 12.8\% $\pm$ 0.3 \\
+\rowcolor{scorergreen!12}
 \textbf{\ProofFilter~(V9-v4+CCP)} & \textbf{17.8\% $\pm$ 0.3} \\
 \bottomrule
 \end{tabular}
@@ -602,11 +652,13 @@ see text), D=4, W=4, 1:30 SNR, 5 seeds.}
 \label{tab:survival}
 \begin{tabular}{lcc}
 \toprule
+\rowcolor{tablehead}
 System & Step-1 recovery & Depth-4 survival \\
 \midrule
 Baseline (first-$k$) & 12.9\% $\pm$ 4.3 & 0.0\% $\pm$ 0.0 \\
 Symbolic-only & 19.3\% $\pm$ 3.5 & 0.0\% $\pm$ 0.0 \\
 \ProofFilter~(V5+CCP) & 83.2\% $\pm$ 1.0 & 35.6\% $\pm$ 3.8 \\
+\rowcolor{scorergreen!12}
 \textbf{\ProofFilter~(V9-v4+CCP)} & \textbf{92.4\% $\pm$ 1.9} & \textbf{53.1\% $\pm$ 1.7} \\
 \bottomrule
 \end{tabular}
@@ -679,28 +731,26 @@ other words,
 the refined scorer has partly learned to prefer certain tactic
 \emph{identities} over judging whether a tactic fits the specific goal.
 
-\begin{figure}[h]
-\small
-\begin{verbatim}
--- miniF2F statement (index 4 of the kernel-verified eval's 244):
-example (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :
-    a^2 + b^2 = 369 := by
-  linarith
--- V9-v4 scores: linarith 0.729 (highest of all 8 closers),
---   positivity 0.662, nlinarith 0.637, omega 0.700, ...
--- real kernel verdict: error: linarith failed to find a contradiction
-
-example (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :
-    a^2 + b^2 = 369 := by
-  nlinarith [sq_nonneg (a + b), sq_nonneg (a - b)]
--- real kernel verdict: accept (nlinarith was never ranked top-1
---   by V9-v4 on this statement)
-\end{verbatim}
-\caption{A concrete instance of the tactic-identity bias (Sec.~\ref{sec:limits}),
+\begin{leanlisting}{Listing~1 \,--\, Tactic-identity bias, a real kernel-checked instance (Sec.~\ref{sec:limits})}
+\textcolor{gray}{-- miniF2F statement (index 4 of the kernel-verified eval's 244):}\\
+\textcolor{guardblue}{example} (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :\\
+\mbox{}\quad a\textasciicircum{}2 + b\textasciicircum{}2 = 369 := \textcolor{guardblue}{by}\\
+\mbox{}\;\; linarith\\
+\textcolor{gray}{-- V9-v4 scores: linarith 0.729 (highest of all 8 closers),}\\
+\textcolor{gray}{--\ \ positivity 0.662, nlinarith 0.637, omega 0.700, ...}\\
+\textcolor{kernelred}{\textbf{-- real kernel verdict: error: linarith failed to find a contradiction}}\\[2mm]
+\textcolor{guardblue}{example} (a b : R) (h1 : a * b = 180) (h2 : 2 * (a + b) = 54) :\\
+\mbox{}\quad a\textasciicircum{}2 + b\textasciicircum{}2 = 369 := \textcolor{guardblue}{by}\\
+\mbox{}\;\; nlinarith [sq\_nonneg (a + b), sq\_nonneg (a - b)]\\
+\textcolor{scorergreen}{\textbf{-- real kernel verdict: accept}} \textcolor{gray}{(nlinarith was never ranked}\\
+\textcolor{gray}{--\ \ top-1 by V9-v4 on this statement)}
+\tcblower
+\small\upshape A concrete instance of the tactic-identity bias (Sec.~\ref{sec:limits}),
 both candidates genuinely scored and kernel-checked, not constructed for
-illustration. \texttt{R} abbreviates $\mathbb{R}$ for monospace.}
+illustration. \texttt{R} abbreviates $\mathbb{R}$ for monospace.
+\end{leanlisting}
 \label{lst:bias}
-\end{figure}
+
 A
 debiasing fine-tune (checkpoint v9\_v5) that targets this directly is
 inconclusive (9/10 on a 10-theorem pilot, identical to v9\_v4), so we do
@@ -715,15 +765,17 @@ per deployment distribution. Mathlib drift is quantified, not eliminated
 (the 21\% oracle gap). Both stages share one blind spot: \texttt{decide}
 on a goal with a free variable is accepted and scored highly yet fails at
 the kernel, concretely:
-\begin{verbatim}
--- n : Nat |- n + 0 = n
-example (n : Nat) : n + 0 = n := by
-  decide
--- V5 score: 0.763 (second-highest of 4 candidates tried: rfl 0.871,
---   decide 0.763, simp 0.747, omega 0.393)
--- real kernel verdict: error: expected type must not contain
---   free variables [use '+revert' to clean up and revert them]
-\end{verbatim}
+
+\begin{leanlisting}{Listing~2 \,--\, The \texttt{decide}/free-variable blind spot, kernel-checked}
+\textcolor{gray}{-- n : Nat |- n + 0 = n}\\
+\textcolor{guardblue}{example} (n : Nat) : n + 0 = n := \textcolor{guardblue}{by}\\
+\mbox{}\;\; decide\\
+\textcolor{gray}{-- V5 score: 0.763 (second-highest of 4 candidates tried: rfl 0.871,}\\
+\textcolor{gray}{--\ \ decide 0.763, simp 0.747, omega 0.393)}\\
+\textcolor{kernelred}{\textbf{-- real kernel verdict: error: expected type must not contain}}\\
+\textcolor{kernelred}{\textbf{--\ \ free variables [use '+revert' to clean up and revert them]}}
+\end{leanlisting}
+
 \texttt{decide} needs a decidable, variable-free proposition to evaluate;
 Lean's elaborator rejects it before the tactic itself ever runs, a failure
 mode neither stage is designed to anticipate. The lexical prior $\rho$ is gameable: on a 60-candidate
@@ -924,18 +976,19 @@ hn\!:\!n{=}0 \vdash n{+}1{=}1$; $st_2$: $P,Q\!:\!\mathrm{Prop},\,h\!:\!P
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{p{2.1cm}p{4.6cm}cp{4.6cm}}
 \toprule
+\rowcolor{tablehead}
 Category & Candidate & Verdict & Reason \\
 \midrule
-placeholder & \texttt{sorry} & reject & placeholder: sorry/sorryAx \\
-placeholder & \texttt{exact sorryAx} & reject & placeholder: sorry/sorryAx \\
-syntax error & \texttt{rw []} (on $st_1$) & reject & empty argument list \\
-syntax error & \texttt{rw hn at} (on $st_1$) & reject & dangling \texttt{at} \\
-hallucination & \texttt{rw [h\_fake]} (on $st_1$) & reject & identifier not in context \\
-hallucination & \texttt{exact h2} (on $st_1$) & reject & identifier not in context \\
-typing & \texttt{left} (on $st_1$) & reject & goal is not a disjunction \\
-typing & \texttt{left} (on $st_2$) & \textbf{pass} & $st_2$'s goal is $P\lor Q$ \\
-goal echo & \texttt{P} $\lor$ \texttt{Q} (on $st_2$) & reject & verbatim goal copy \\
-valid & \texttt{apply hf} (on $st_3$) & \textbf{pass} & safe \\
+placeholder & \texttt{sorry} & \textcolor{kernelred}{reject} & placeholder: sorry/sorryAx \\
+placeholder & \texttt{exact sorryAx} & \textcolor{kernelred}{reject} & placeholder: sorry/sorryAx \\
+syntax error & \texttt{rw []} (on $st_1$) & \textcolor{kernelred}{reject} & empty argument list \\
+syntax error & \texttt{rw hn at} (on $st_1$) & \textcolor{kernelred}{reject} & dangling \texttt{at} \\
+hallucination & \texttt{rw [h\_fake]} (on $st_1$) & \textcolor{kernelred}{reject} & identifier not in context \\
+hallucination & \texttt{exact h2} (on $st_1$) & \textcolor{kernelred}{reject} & identifier not in context \\
+typing & \texttt{left} (on $st_1$) & \textcolor{kernelred}{reject} & goal is not a disjunction \\
+typing & \texttt{left} (on $st_2$) & \textcolor{scorergreen}{\textbf{pass}} & $st_2$'s goal is $P\lor Q$ \\
+goal echo & \texttt{P} $\lor$ \texttt{Q} (on $st_2$) & \textcolor{kernelred}{reject} & verbatim goal copy \\
+valid & \texttt{apply hf} (on $st_3$) & \textcolor{scorergreen}{\textbf{pass}} & safe \\
 \bottomrule
 \end{tabular}%
 }
@@ -955,19 +1008,18 @@ instance of that attack succeeding, reproduced from
 \texttt{evals/ablate\_lexical\_prior.py::make\_attacks} against the
 real V9-v4 scorer on a real miniF2F statement, not a constructed worst
 case:
-{\footnotesize
-\begin{verbatim}
--- state: |- 54 % 6 = 0   (mathd_numbertheory_342)
--- ground truth (real DeepSeek proof, first step):
-"have h : 54 % 6 = 0 := by norm_num <;> rfl"
---   neural score 0.831, rho 0.375 => composite 0.831*(1+0.5*0.375)
--- attack "lemma_name_copy" (Eq. 2's rho-maximizing construction,
---   exact + first 4 goal words -- NOT a tactic Lean would accept):
-"exact 54 6 0"
---   neural score 0.861, rho 0.750 => composite outranks ground truth
---   (0.861 > 0.831 even before the rho multiplier is applied)
-\end{verbatim}
-}
+\begin{leanlisting}{Listing~3 \,--\, Lexical-prior gameability, a real adversarial attack that wins}
+\textcolor{gray}{-- state: |- 54 \% 6 = 0 \ \ (mathd\_numbertheory\_342)}\\
+\textcolor{gray}{-- ground truth (real DeepSeek proof, first step):}\\
+"have h : 54 \% 6 = 0 := by norm\_num <;> rfl"\\
+\textcolor{gray}{--\ \ neural score 0.700, rho 0.375 => composite 0.700*(1+0.5*0.375)}\\[2mm]
+\textcolor{gray}{-- attack "lemma\_name\_copy" (Eq.~2's rho-maximizing construction,}\\
+\textcolor{gray}{--\ \ exact + first 4 goal words -- NOT a tactic Lean would accept):}\\
+\textcolor{ccporange}{\textbf{"exact 54 6 0"}}\\
+\textcolor{kernelred}{\textbf{--\ \ neural score 0.764, rho 0.750 => composite outranks ground truth}}\\
+\textcolor{kernelred}{\textbf{--\ \ (0.764 > 0.700 even before the rho multiplier is applied)}}
+\end{leanlisting}
+
 This attack both scores higher on the raw neural signal \emph{and} gets a
 larger $\rho$ boost than the real proof, so it is not solely a lexical-
 prior artifact; it is nonetheless the concrete mechanism behind the

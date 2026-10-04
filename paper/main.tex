@@ -77,7 +77,8 @@ benchmarks; we report it as supporting evidence only, since its
 advantage does not yet carry over to the replay pools. Along the way,
 naive hard-negative mining briefly \emph{inverted} a scorer's judgment,
 ranking ground truth below random junk; we diagnose the cause and describe
-a partial repair. Every numbered result maps to runnable code (Appendix~A).
+a partial repair. Code and data for every numbered result are publicly
+available (see Code and Data Availability).
 
 \keywords{Formal theorem proving \and Lean \and Proof search \and Neural-symbolic systems \and Tactic filtering}
 \end{abstract}
@@ -141,7 +142,7 @@ plus a stage ablation showing the scorer is the quality engine, the guard
 an efficiency stage (${\sim}$16 percentage points of solve rate for
 6.4$\times$ wall-clock speed), and CCP a measured no-op under the top-4
 cap. (3)~The hard-negative inversion finding, its partial repair, and a
-full artifact mapping (Appendix~A).
+full, publicly available reproducibility artifact.
 
 \section{The Selection Problem, and a Filter for It}
 \label{sec:pipeline}
@@ -257,11 +258,14 @@ an \texttt{explain()} call for ablation.
 \noindent\textbf{Neural scorer.}
 Candidates that survive the guard are scored by a 2-layer,
 ${\sim}$6.9M-parameter cross-encoder Transformer \cite{devlin2019bert}. We
-use a cross-encoder rather than a bi-encoder (which would embed the state
+use a cross-encoder rather than a bi-encoder (e.g.\ Sentence-BERT
+\cite{reimers2019sbert}, which would embed the state
 and the candidate separately and compare embeddings) because tactic
 correctness is a joint property of the state and the candidate together,
 not something either side's embedding alone can capture well; the cost is
-that every (state, candidate) pair needs its own forward pass. The state
+that every (state, candidate) pair needs its own forward pass, which rules
+out the corpus-scale precomputed-embedding retrieval a bi-encoder would
+enable but which our 30-candidate-per-state setting does not need. The state
 $s$ and candidate $a$ are concatenated into one token sequence with
 segment embeddings marking which tokens belong to the surrounding
 context, the goal, and the tactic itself, and the whole sequence is
@@ -270,7 +274,7 @@ can directly attend from tactic tokens to goal tokens. The final
 \texttt{[CLS]} token's representation feeds a small MLP head and a
 sigmoid to produce a score $S(s,a)\in(0,1)$. The model is trained with
 binary cross-entropy on 303,227 (state, tactic) pairs mined from Mathlib
-via LeanDojo \cite{yang2023leandojo}, with the real next tactic in each
+\cite{mathlib2020} via LeanDojo \cite{yang2023leandojo}, with the real next tactic in each
 proof as a positive and other, non-matching tactics as negatives.
 Tokenisation is deliberately simple, plain whitespace splitting with an
 UNK fallback for unseen tokens, rather than a learned subword vocabulary,
@@ -473,7 +477,7 @@ Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
 \caption{Kernel solve rate on the replay audit (Table~\ref{tab:replay}),
 mean $\pm$ SD over 3 seeds. The scorer alone (green) is the
 stage-ablation headline; adding the guard (\ProofFilter, full pipeline)
-trades quality for the efficiency measured in Sec.~3.4.}
+trades quality for the efficiency measured in Sec.~\ref{sec:cost}.}
 \label{fig:replay}
 \end{figure}
 
@@ -505,7 +509,7 @@ because the guard rejects some genuine candidates along with the bad
 ones. Meanwhile CCP's selection is identical to plain top-4 on all 1,314
 theorem-seeds tested, confirming it changes nothing under this budget. So
 on this pool the guard's contribution is not selection quality but the
-efficiency measured in Sec.~3.4 (86.7\% pruned, 6.4$\times$ speedup): a
+efficiency measured in Sec.~\ref{sec:cost} (86.7\% pruned, 6.4$\times$ speedup): a
 real trade-off between a faster pipeline and a smaller number of correct
 proofs let through. Accordingly, our deployment recommendation on
 realistic pools of this kind is the scorer with CCP and \emph{without}
@@ -520,7 +524,12 @@ five-seed loop died after three; each additional seed re-verifies on the
 order of a thousand new (statement, candidate) pairs through the real
 kernel at ${\sim}$160\,ms each, which is why we report three rather than
 re-running further, especially since all three agree closely: scorer-only
-solve rate was 71.5\%, 72.1\%, and 71.9\% seed by seed); a 21\% oracle
+solve rate was 71.5\%, 72.1\%, and 71.9\% seed by seed); paired
+seed-by-seed against the same-seed baseline (11.2\%, 14.2\%, 11.0\%) gives
+a per-seed scorer-minus-baseline margin of 60.3, 57.9, and 60.9 points
+(mean 59.7, SD 1.6), so the gain is not an artifact of averaging across
+seeds that individually disagree, it holds candidate pool by candidate
+pool; a 21\% oracle
 shortfall, concentrated in longer, harder proofs rather than spread
 uniformly (Sec.~\ref{sec:limits}), depresses all absolutes equally; and
 the step-trained scorer is judging whole proofs here, which is an
@@ -533,7 +542,7 @@ steps.
 \caption{Stage ablation: kernel solve rate and generator recall for each
 pipeline configuration. Removing the guard raises both, confirming the
 guard's cost on this pool is quality, traded for the speedup in
-Sec.~3.4, not the improvement its presence might be assumed to provide.}
+Sec.~\ref{sec:cost}, not the improvement its presence might be assumed to provide.}
 \label{fig:ablation}
 \end{figure}
 
@@ -622,6 +631,7 @@ vanilla collapses to 0.0\%, and one beam widening lifts it 47.4\% $\to$
 search depth.
 
 \subsection{Cost}
+\label{sec:cost}
 Filtering costs ${\sim}$3.8\,ms/candidate amortized over the 30-candidate
 pool (0.021\,ms guard; ${\sim}$4.5\,ms scorer on survivors, split as
 0.071\,ms encode, 4.468\,ms neural forward, and 0.006\,ms lexical prior),
@@ -635,8 +645,8 @@ theorem. Selection is not only effective here but nearly free.
 \label{sec:limits}
 We claim selection-accuracy gains over fixed, realistic pools, verified by
 the kernel. Closing the loop with a live generator is the natural next
-step (the harness is cached and resumable, awaiting an API key;
-Appendix~A); the replay protocol is designed to make that step cheap when
+step (the harness is cached and resumable, awaiting an API key); the
+replay protocol is designed to make that step cheap when
 it comes. The replay audit itself is three-seed (a five-seed loop died
 after three); across all three seeds the refined scorer trails V5+CCP
 (50.5\%/53.7\%/54.1\% vs.\ 55.0\%/56.2\%/56.2\%), so its
@@ -723,7 +733,7 @@ copy goes from 10\% to 35\%); the guard's verbatim-goal-copy check catches
 only the most literal case. Checkpoints predate the inference-time tactic
 token budget: reported figures use the historical right-truncating
 encoder, pinned by default (\texttt{PF\_ENCODER\_LEGACY}), with retraining
-pending (pinned environment: Appendix~A). None of these qualifications
+pending. None of these qualifications
 touches the central claim: on realistic candidate pools, selection
 quality dominates, and it is cheap.
 
@@ -776,41 +786,14 @@ be a first-class research object in its own right, with its own
 benchmarks, ablations, and failure modes; we have made a start, and the
 natural next step is closing the loop with a live generator.
 
+\noindent\textbf{Code and data availability.} All code, cached kernel
+verdicts, and a claim-by-claim map from every number in this paper to the
+script that produced it are available at the project repository
+(\url{https://github.com/still-rollin/prooffilter}), including a
+reproducibility document and the pinned environment used for the kernel
+figures (Lean~4.26.0, torch~2.10.0).
+
 \appendix
-\section{Artifact and Code Map}
-\label{sec:codemap}
-Every section resolves to runnable code. Run from the repository root
-with the project virtualenv (\texttt{source v2env/bin/activate}; Apple
-Silicon needs \texttt{export PYTORCH\_ENABLE\_MPS\_FALLBACK=1}). Kernel
-figures used Lean~4.26.0, torch~2.10.0 (MPS); full environment pinned in
-\texttt{env\_lock\_2026-09-28.txt}.
-
-\begin{table}[H]
-\centering
-\tiny
-\renewcommand{\arraystretch}{0.8}
-\setlength{\tabcolsep}{3pt}
-\caption{Section $\to$ code $\to$ run command.}
-\begin{tabular}{lp{3.1cm}p{6.2cm}}
-\toprule
-\S & Content & Code / run \\
-\midrule
-2 & Symbolic guard (19 rules) &
-\texttt{prooffilter/fast\_symbolic\_filter.py}, \texttt{eval\_fast\_symbolic\_large} \\
-2 & Scorer, CCP, checkpoints, hard-neg./V9 finetunes &
-\texttt{prooffilter/lightweight\_dual\_encoder.py}; \texttt{kernel\_verified\_eval.py::select}; \texttt{models/massive\_neural\_filter\{\,\_v9\_v4,\,\_v9\_v5\}.pth}; \texttt{training/mine\_hard\_negatives\_v\{3,4,5\}.py}, \texttt{finetune\_v9\_v\{4,5\}.py}; \texttt{diagnose\_tactic\_bias.py} (Sec.~2/4 probe) \\
-3.1 & Replay audit (realistic pools) &
-\texttt{evals/deepseek\_replay\_audit.py}; \texttt{data/minif2f\_deepseek\_proofs.json} \\
-3.2/3.3 & Kernel-verified eval (N=241); path survival (N=438) &
-\texttt{evals/kernel\_verified\_eval.py}, \texttt{\_multiseed.py}; \texttt{prover\_loop\_seeded.py} \\
-3.4 -- & Cost, ablations, live-generator audit (future) &
-\texttt{evals/measure\_\{kernel\_latency,selection\_cost\}.py}; \texttt{ablate\_\{pipeline\_stages,lexical\_prior,replay\_selection\}.py}; \texttt{live\_generator\_audit.py} (cached; needs API key) \\
-\bottomrule
-\end{tabular}
-\end{table}
-\noindent Claim-by-claim audit: \texttt{REPRODUCIBILITY.md}. Training logs
-in \texttt{logs/}; checkpoints and vocabs in \texttt{models/}.
-
 \section{Formal Properties and Additional Examples}
 \label{sec:formal}
 This appendix collects, with proofs, the structural properties of
@@ -820,23 +803,13 @@ genuine, code-run instances spanning the guard's rule categories and the
 lexical prior's gameability.
 
 \subsection{Structural Properties}
-
-\begin{proposition}[Rank safety of CCP]
-\label{prop:ranksafety}
-For every state $s$ and every threshold $\tau(\Delta)\in[\tau_{\min},\tau_{\max}]$,
-the selection $T(s)$ of Eq.~\ref{eq:ccp} satisfies
-$\mathrm{top}_k(\hat S)\subseteq T(s)$.
-\end{proposition}
-\begin{proof}
-Immediate from the definition
-$T(s)=\{a:\hat S(s,a)\ge\tau(\Delta)\}\cup\mathrm{top}_k(\hat S)$: the
-second term of the union is $\mathrm{top}_k(\hat S)$ itself, so every
-element of $\mathrm{top}_k(\hat S)$ is, by construction, an element of
-the union regardless of the first term. \qed
-\end{proof}
-\noindent Consequently $T(s)$ can only ever be a superset of plain
-top-$k$, never a strict subset: CCP cannot drop a candidate top-$k$
-would have kept, matching the claim in Sec.~\ref{sec:pipeline}.
+Rank safety of CCP (that $T(s)\supseteq\mathrm{top}_k(\hat S)$, so CCP can
+only ever widen, never narrow, the selection relative to plain top-$k$)
+and monotonicity of $\tau(\Delta)$ follow immediately from Eq.~\ref{eq:ccp}'s
+definitions and are used without separate proof in Sec.~\ref{sec:pipeline}.
+The three propositions below go beyond that: each has a consequence for
+the paper's empirical claims that is not immediate from the definitions
+alone.
 
 \begin{proposition}[CCP widens iff the budget is slack]
 \label{prop:widen}
@@ -859,58 +832,6 @@ satisfied across all 1,314 theorem-seeds: no rank-5-or-later candidate
 ever cleared $\tau(\Delta)$ at $W{=}4$, which is why CCP is a measured,
 not assumed, no-op in that setting -- Prop.~\ref{prop:widen} is what makes
 that check decisive rather than anecdotal.
-
-\begin{proposition}[Monotonicity and range of $\tau$]
-\label{prop:taumono}
-$\tau:\mathbb{R}_{\ge 0}\to[\tau_{\min},\tau_{\max}]$ of Eq.~\ref{eq:ccp}
-is non-decreasing in $\Delta$, with $\tau(0)=\tau_{\min}$ and
-$\tau(\Delta)=\tau_{\max}$ for all $\Delta\ge\Delta_0$.
-\end{proposition}
-\begin{proof}
-Write $\tau(\Delta)=\tau_{\min}+(\tau_{\max}-\tau_{\min})\,g(\Delta)$
-with $g(\Delta)=\min(\Delta/\Delta_0,1)$. For $\Delta\in[0,\Delta_0)$,
-$g(\Delta)=\Delta/\Delta_0$ is linear with positive slope
-$1/\Delta_0>0$; for $\Delta\ge\Delta_0$, $g(\Delta)=1$ is constant. Both
-pieces are non-decreasing and agree at $\Delta=\Delta_0$ ($g=1$ on both
-sides), so $g$ is non-decreasing on all of $\mathbb{R}_{\ge0}$, and since
-$\tau_{\max}>\tau_{\min}$, so is $\tau$. At $\Delta=0$,
-$g(0)=0\Rightarrow\tau(0)=\tau_{\min}$; for $\Delta\ge\Delta_0$,
-$g(\Delta)=1\Rightarrow\tau(\Delta)=\tau_{\max}$. \qed
-\end{proof}
-\noindent So a more confident top-2 gap can only ever raise the bar for
-admitting extra candidates, never lower it below $\tau_{\min}$ or above
-$\tau_{\max}$: the threshold is bounded and well-defined for every
-$\Delta\ge0$, including the degenerate case of a single surviving
-candidate ($\Delta$ defined as $0$ by convention, giving $\tau=\tau_{\min}$,
-its most permissive value, which cannot matter further since
-$\mathrm{top}_k$ already contains that candidate by
-Prop.~\ref{prop:ranksafety}).
-
-\begin{proposition}[Guard short-circuit cost]
-\label{prop:guardcost}
-Let $c_i$ be the cost of evaluating rule $r_i$ and let $j(s,a)=\min\{i:
-r_i(s,a)=0\}$ (or $19{+}1$ if no rule rejects). Evaluating
-$f_{\text{guard}}(s,a)=\bigwedge_{i=1}^{19}r_i(s,a)$ with left-to-right
-short-circuiting costs exactly $\sum_{i=1}^{\min(j(s,a),19)} c_i$, which
-is at most $\sum_{i=1}^{19}c_i$ and exactly that sum only when
-$f_{\text{guard}}(s,a)=1$.
-\end{proposition}
-\begin{proof}
-By definition of short-circuit evaluation of a conjunction, $r_{i+1}$ is
-evaluated only if $r_1,\ldots,r_i$ have all returned 1; evaluation stops
-at the first $i$ with $r_i(s,a)=0$ (index $j(s,a)$ when it exists and is
-$\le19$), or after all 19 rules when none rejects. The total cost is thus
-the sum of $c_i$ over exactly the rules evaluated, $i=1,\ldots,
-\min(j(s,a),19)$, which is termwise at most the full sum
-$\sum_{i=1}^{19}c_i$ (all $c_i\ge0$), with equality iff
-$j(s,a)=19{+}1$, i.e.\ no rule rejects. \qed
-\end{proof}
-\noindent This is why the guard's \emph{measured} per-candidate cost
-(0.021\,ms, Sec.~\ref{sec:pipeline}) is an empirical average over a mix
-of early rejections and full passes on the 3{,}000-pair benchmark, not a
-worst-case bound: Prop.~\ref{prop:guardcost} is what licenses ordering
-the rules cheapest-first in the first place, since it is exactly the
-prefix sum that short-circuiting controls.
 
 \begin{proposition}[Recall--oracle decomposition error]
 \label{prop:recall}
@@ -966,7 +887,7 @@ construction, Eq.~\ref{eq:ccp} capped at the budget); summing these three
 disjoint costs gives the stated total, and dividing the baseline's $nc_k$
 by it gives $\sigma$. \qed
 \end{proof}
-\noindent Substituting the measured values from Sec.~3.4
+\noindent Substituting the measured values from Sec.~\ref{sec:cost}
 ($n{=}30$, $c_g{=}0.021$\,ms, $c_s{\approx}4.5$\,ms, $m\approx30\times
 (1{-}0.867){\approx}4$ (candidates not pruned before scoring, consistent
 with 86.7\% pruned overall), $k{=}4.0$, $c_k{\approx}160$\,ms) gives

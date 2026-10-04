@@ -24,8 +24,8 @@ plt.rcParams.update({
 # ---------------------------------------------------------------------------
 # Figure 1: Table 1 -- replay audit over realistic candidate pools
 # ---------------------------------------------------------------------------
-labels = ["Baseline\n(first-4)", "Symbolic-\nonly", "V5 scorer\nonly",
-          "ProofFilter\n(V5+CCP)", "Oracle\n(ceiling)"]
+labels = ["Baseline\n(first-4)", "Symbolic-\nonly", "ProofFilter\n(guard off)",
+          "ProofFilter\n+Guard", "Oracle\n(ceiling)"]
 solve = [12.1, 14.4, 71.8, 55.8, 79.0]
 err = [1.8, 1.0, 0.3, 0.7, 0.0]
 colors = ["#9e9e9e", "#9e9e9e", "#1b5e20", "#2e7d32", "#455a64"]
@@ -50,8 +50,8 @@ plt.close(fig)
 # ---------------------------------------------------------------------------
 # Figure 2: stage ablation -- solve rate and recall by configuration
 # ---------------------------------------------------------------------------
-configs = ["Baseline", "Symbolic-\nonly", "V5 scorer\nonly\n(no guard)",
-           "Guard +\nscorer\n(=CCP)"]
+configs = ["Baseline", "Symbolic-\nonly", "ProofFilter\n(guard off)",
+           "ProofFilter\n+Guard"]
 kernel_solve = [12.1, 14.4, 71.8, 55.8]
 gen_recall = [13.2, 15.1, 89.6, 64.6]
 

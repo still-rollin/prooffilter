@@ -84,18 +84,25 @@ optimises almost exclusively the \emph{generator}. We argue this is
 backwards: kernel calls are the bottleneck, and \emph{selection}, deciding
 which candidates deserve a kernel call, is where the large, cheap gains
 remain. \ProofFilter~is a lightweight selection layer between any tactic
-generator and the Lean~4 kernel: a deterministic symbolic guard and a
-2-layer segment-aware cross-encoder scorer (${\sim}$6.9M parameters) do
-the actual ranking, with Confidence-Conditioned Pruning (CCP) as an
-adaptive top-$k$ cutoff included for robustness beyond our fixed
-$W{=}4$ beam, not because it helps within it: under that cap we measure
-it to be identical, candidate for candidate, to plain top-4. Our central
+generator and the Lean~4 kernel: a 2-layer segment-aware cross-encoder
+scorer (${\sim}$6.9M parameters) does the actual ranking, with
+Confidence-Conditioned Pruning (CCP) as an adaptive top-$k$ cutoff
+included for robustness beyond our fixed $W{=}4$ beam, not because it
+helps within it: under that cap we measure it to be identical, candidate
+for candidate, to plain top-4. A third, deterministic symbolic-guard
+stage is \emph{optional}: it costs more solve rate than it is worth on
+our central benchmark, so it is off by default in the configuration we
+name \ProofFilter~throughout, and on only in the explicitly distinct
+\ProofFilter+Guard. Our central
 evidence is a replay
-audit over realistic candidate pools, built from a frontier prover's
-released proofs (DeepSeek-Prover-V2 on miniF2F) with cross-theorem
+audit over realistic candidate pools, built from one frontier prover's
+released proofs (DeepSeek-Prover-V2 on miniF2F; a single generator/benchmark
+pairing, a scope limit we disclose in Sec.~\ref{sec:limits}) with cross-theorem
 distractors and every selection verified through the real kernel: solve
 rate rises from 12.1\% to 71.8\% (3-seed mean), a 5.9$\times$ gain that
-recovers 91\% of the 79.0\% oracle ceiling at identical kernel budget.
+recovers 91\% of this pool's 79.0\% oracle ceiling at identical kernel
+budget -- a measure of the selection sub-problem in isolation, not of
+end-to-end live-generator theorem-proving capability.
 A stage ablation decomposes this result: the neural scorer alone is the
 quality engine, the symbolic guard trades ${\sim}$16 percentage points of
 solve rate for a 6.4$\times$ wall-clock speedup, and CCP's selection is
@@ -168,7 +175,8 @@ tactic library.
 \noindent\textbf{Contributions.} (1)~A 5.9$\times$ solve-rate gain at
 identical kernel budget on realistic candidate pools, via a reusable
 replay-audit protocol (cross-theorem distractors, cached kernel verdicts).
-(2)~\ProofFilter, a deployable, model-agnostic guard-scorer-CCP layer,
+(2)~\ProofFilter, a deployable, model-agnostic scorer+CCP layer with an
+optional symbolic-guard stage (off by default; Sec.~\ref{sec:pipeline}),
 plus a stage ablation showing the scorer is the quality engine, the guard
 an efficiency stage (${\sim}$16 percentage points of solve rate for
 6.4$\times$ wall-clock speed), and CCP a measured no-op under the top-4
@@ -213,7 +221,16 @@ $f_{\text{ccp}}$ applied in sequence,
 $T(s)=f_{\text{ccp}}\big(f_{\text{score}}\big(f_{\text{guard}}(s,\{a_i\})\big)\big)$,
 chosen in increasing order of per-candidate cost (Fig.~\ref{fig:pipeline})
 so that expensive stages only ever see candidates that cheaper stages have
-not already ruled out.
+not already ruled out. The guard is an \emph{optional} stage: on the
+realistic pools that are this paper's central evidence
+(Sec.~\ref{sec:replay}), it costs more solve-rate than it is worth, so
+our default, named \ProofFilter~configuration throughout this paper is
+scorer+CCP with the guard off; a guard-on variant, written
+\ProofFilter+Guard, is a distinct, explicitly opt-in configuration for
+when kernel budget rather than solve rate is the binding constraint, or
+for noisier pools where it earns its keep (Sec.~\ref{sec:kernel}--\ref{sec:survival}).
+We name both configurations explicitly in every table below rather than
+letting "the full pipeline" stand in silently for one or the other.
 
 \begin{figure}[h]
 \centering
@@ -467,7 +484,7 @@ Sec.~\ref{sec:kernel}--\ref{sec:survival}: the harness must submit each
 candidate to Lean with indentation and line breaks normalized correctly
 relative to the surrounding \texttt{example ... := by} scaffolding, since
 Lean's tactic blocks are whitespace-sensitive. Each configuration (the
-baseline, symbolic-only, and full pipeline rows in
+baseline, symbolic-only, \ProofFilter, and \ProofFilter+Guard rows in
 Table~\ref{tab:replay}, plus the stage-ablation rows discussed below)
 selects at most $W{=}4$ candidates from the pool using the exact
 selection code behind Table~\ref{tab:kernel}, so the same implementation
@@ -488,7 +505,9 @@ artificially low oracle rate independent of any selector's quality.
 \small
 \caption{Replay audit over realistic candidate pools through the real kernel.
 Mean $\pm$ SD over 3 seeds; the $W{=}4$ cap binds, so gains are ranking quality.
-The scorer-only row is the stage-ablation headline (see text).}
+\ProofFilter~(scorer+CCP, guard off) is this paper's named system and
+headline row; \ProofFilter+Guard is the distinct, opt-in configuration
+that adds the guard (see text).}
 \label{tab:replay}
 \begin{tabular}{lccc}
 \toprule
@@ -498,8 +517,8 @@ Config & Kernel solve & Gen.\ recall & Kernel calls/thm \\
 Baseline (first-4) & 12.1\% $\pm$ 1.8 & 13.2\% & 4.0 \\
 Symbolic-only & 14.4\% $\pm$ 1.0 & 15.1\% & 4.0 \\
 \rowcolor{scorergreen!12}
-\textbf{V5 scorer only (no guard)} & \textbf{71.8\% $\pm$ 0.3} & \textbf{89.6\%} & 4.0 \\
-\ProofFilter~(V5+CCP, full pipeline) & 55.8\% $\pm$ 0.7 & 64.6\% & 4.0 \\
+\textbf{\ProofFilter~(V5 scorer+CCP, guard off)} & \textbf{71.8\% $\pm$ 0.3} & \textbf{89.6\%} & 4.0 \\
+\ProofFilter+Guard~(V5+CCP+guard) & 55.8\% $\pm$ 0.7 & 64.6\% & 4.0 \\
 Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
 \bottomrule
 \end{tabular}
@@ -509,8 +528,8 @@ Oracle (ceiling) & 79.0\% & 100\% & 1.0 \\
 \centering
 \includegraphics[width=0.75\textwidth]{figs/replay_audit.pdf}
 \caption{Kernel solve rate on the replay audit (Table~\ref{tab:replay}),
-mean $\pm$ SD over 3 seeds. The scorer alone (green) is the
-stage-ablation headline; adding the guard (\ProofFilter, full pipeline)
+mean $\pm$ SD over 3 seeds. \ProofFilter~(green, guard off) is this
+paper's named system; adding the guard (\ProofFilter+Guard)
 trades quality for the efficiency measured in Sec.~\ref{sec:cost}.}
 \label{fig:replay}
 \end{figure}
@@ -520,7 +539,12 @@ On realistic candidate pools built from a frontier prover's own released
 proofs, the neural scorer alone lifts kernel solve rate from 12.1\% to
 71.8\% (3-seed mean) -- a 5.9$\times$ gain over taking the first four
 candidates, recovering 91\% of the 79.0\% oracle ceiling at
-\emph{identical} kernel budget (Table~\ref{tab:replay}).
+\emph{identical} kernel budget (Table~\ref{tab:replay}). The 79.0\%
+ceiling is this pool's own, not a measure of theorem-proving capability
+in general: it is how many of these specific released proofs replay
+cleanly, so this result measures the selection sub-problem in isolation,
+not end-to-end gains in a live generate-and-prove loop
+(Sec.~\ref{sec:limits}).
 \end{keyfinding}
 
 The oracle's 79.0\% (versus 0.9\% before an indentation-normalisation fix)
@@ -624,13 +648,9 @@ Symbolic-only & 13.4\% $\pm$ 1.2 \\
 The pool's oracle ceiling is 28.2\% (68/241); the hard-negative-refined
 scorer (V9-v4+CCP, Sec.~\ref{sec:pipeline}) recovers 63\% of it versus 35\%
 for vanilla selection at identical cost (1.78$\times$), on a pool
-independent of the replay audit above. (These numbers, and V9-v4's own
-weights, were refreshed on 2026-10-04 after a code-release audit found
-V9-v4's hard-negative mining had trained on the same 438-theorem corpus
-used elsewhere for evaluation (Table~\ref{tab:survival}); V9-v4 was
-retrained on a theorem-level held-out split, and this table was re-run
-against the retrained checkpoint and the current guard code for
-consistency -- see Sec.~\ref{sec:limits}.)
+independent of the replay audit above. These numbers were refreshed on
+2026-10-04 after a train/test leakage fix to V9-v4, detailed and scoped
+to its affected tables in Sec.~\ref{sec:limits}.
 
 \subsection{Path Survival Under Adversarial Noise (N=438)}
 \label{sec:survival}
@@ -699,7 +719,47 @@ We claim selection-accuracy gains over fixed, realistic pools, verified by
 the kernel. Closing the loop with a live generator is the natural next
 step (the harness is cached and resumable, awaiting an API key); the
 replay protocol is designed to make that step cheap when
-it comes. The replay audit itself is three-seed (a five-seed loop died
+it comes.
+
+\noindent\textbf{Scope: one generator, one benchmark family.} Every number
+in this paper comes from one generator's released proofs (DeepSeek-Prover-V2)
+replayed against one benchmark family (miniF2F). We have not run the
+replay-audit protocol against a second generator's released output, so we
+cannot yet distinguish whether the 71.8\% headline reflects selection
+quality in general or an interaction specific to this generator's proof
+style and length distribution with a scorer trained on Mathlib steps via
+LeanDojo. This matters concretely: the oracle-gap finding below shows the
+scorer's advantage is sensitive to proof length, which
+is exactly the kind of property that could differ across generators.
+Applying the same cached-kernel-verdict protocol to a second model's
+released proofs is the direct test and the natural companion to the
+live-generator loop above; we have not done it here, and the headline
+number should be read as evidence for this generator/benchmark pairing,
+not yet as a generator-agnostic constant.
+
+\noindent\textbf{Train/test leakage, found and fixed, scoped explicitly.}
+A 2026-10-04 code-release audit found that V9-v4's hard-negative mining
+(Sec.~\ref{sec:pipeline}) had trained on the same 438-theorem DeepSeek/miniF2F
+corpus used elsewhere for evaluation, with no held-out split: the model
+was fine-tuned on negatives drawn from theorems it was then evaluated on
+in Table~\ref{tab:survival}. We confirm the scope of this bug explicitly,
+table by table, rather than leaving it to be inferred: Table~\ref{tab:replay}
+(the replay-audit headline) is unaffected, since its named
+\ProofFilter~configuration is the V5 scorer, which never trains on this
+corpus; Table~\ref{tab:kernel} (N=241) is unaffected, since it draws from
+an independent CSV-sourced statement set that shares no theorems with the
+DeepSeek corpus; only Table~\ref{tab:survival} used V9-v4 evaluated on
+theorems from its own training corpus. The fix: we split the 438 theorems
+once, deterministically, into 351 for mining and 87 held out
+(\texttt{logs/holdout\_theorems\_v4.json}), retrained V9-v4 on mining
+restricted to the 351, and Table~\ref{tab:survival} now reports every row
+-- not only V9-v4's -- on the same 87 held-out theorems. The
+hard-negative-refined scorer still beats the base scorer on this honest,
+held-out comparison (92.4\% vs.\ 83.2\% step-1 recovery), so the leakage
+did not manufacture the effect it was measuring, but the original N=438
+numbers should not be cited as a clean result.
+
+The replay audit itself is three-seed (a five-seed loop died
 after three); across all three seeds the refined scorer trails V5+CCP
 (50.5\%/53.7\%/54.1\% vs.\ 55.0\%/56.2\%/56.2\%), so its
 Tables~\ref{tab:kernel}--\ref{tab:survival} advantage does \emph{not}
@@ -752,9 +812,13 @@ illustration. \texttt{R} abbreviates $\mathbb{R}$ for monospace.
 \label{lst:bias}
 
 A
-debiasing fine-tune (checkpoint v9\_v5) that targets this directly is
-inconclusive (9/10 on a 10-theorem pilot, identical to v9\_v4), so we do
-not claim the bias is fixed; the V5 scorer, which was never fine-tuned
+debiasing fine-tune (checkpoint v9\_v5) that targets this directly was
+piloted on only 10 theorems (9/10 solved, identical to v9\_v4's 9/10 on
+the same 10): with $n{=}10$, this pilot has essentially no power to
+distinguish a real fix from chance agreement with v9\_v4, so we do not
+read it as evidence the debiasing worked \emph{or} evidence it failed --
+it is reported because we ran it, not because it supports a conclusion
+either way. The V5 scorer, which was never fine-tuned
 this way, is unaffected and remains the headline.
 The guard's quality cost is a distribution-shift warning: tuned on
 Mathlib pairs, where it has an 8.5\% false-rejection rate, it drops the

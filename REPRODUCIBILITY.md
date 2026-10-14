@@ -43,7 +43,7 @@ best 4 candidates. Every pick was checked by real Lean.
 full pipeline by ~16 points. If you're deploying this on a similar
 realistic pool, use the scorer and the adaptive cutoff, and leave the
 rule-based filter out — it only earns its keep when you specifically
-need the 6.4x speed-up (see Section 3.4 below) more than you need the
+need the 6.3x speed-up (see Section 3.4 below) more than you need the
 extra correct proofs it throws away.
 
 `evals/ablate_replay_selection.py` double-checks itself: before trusting
@@ -125,8 +125,8 @@ step) come from the same script with `HARD_NOISE=1` and the `DEPTH`/
 
 | What we claim | Script |
 |---|---|
-| The rule-based filter takes 0.021 ms per candidate and barely changes the solve rate by itself | `evals/measure_kernel_latency.py` |
-| The neural scorer takes about 4.5 ms per candidate; one real Lean check takes about 160 ms; the pipeline throws out 86.7% of candidates before they ever reach Lean, meaning 7.5x fewer Lean checks and a 6.4x faster pipeline overall | `evals/measure_selection_cost.py` |
+| The rule-based filter takes 0.021 ms per single tactic step (about 1.1 ms on the whole-proof candidates of the replay pools) and barely changes the solve rate by itself | `evals/ablate_pipeline_stages.py` (`logs/ablation.log`); `evals/measure_selection_cost.py` |
+| On the replay pools the neural scorer takes about 6.2 ms per surviving candidate (4.1 ms/candidate amortized with the guard); one real Lean check takes about 160 ms; the pipeline throws out 86.7% of candidates before they reach Lean, meaning 7.5x fewer Lean checks and a 6.3x faster pipeline overall | `COST_MODEL=v5 python -m evals.measure_selection_cost` (`logs/selection_cost.json`) |
 
 ## How the three pieces were built and checked individually
 
@@ -134,7 +134,9 @@ step) come from the same script with `HARD_NOISE=1` and the `DEPTH`/
 |---|---|
 | The rule-based filter lets through 91.5% of genuinely correct steps and rejects 74.6% of broken ones, at 0.021 ms each | `evals/eval_fast_symbolic_large.py` (tested on 1,500 real correct steps and 1,500 corrupted versions of them) |
 | The scorer was trained on 303,227 real Mathlib proof steps | `logs/train.log` |
-| Our 2-layer scorer design beats a bulkier 4-layer alternative on the balance of recall vs. rejecting bad guesses (89.3%/10.8% vs. 60.3%/41.8%) | `evals/eval_cross_massive_final.py` |
+| Our 2-layer scorer design beats a bulkier 4-layer alternative on the balance of recall vs. rejecting bad guesses (recall/hallucination-block 89.3%/11.6% vs. 61.8%/39.3%) | `evals/eval_cross_massive_final.py` (`logs/cross_vs_dual.log`) |
+| 23.0% of tactic tokens are UNK on the training data, 19.4% on the replay steps | `evals/measure_unk_rate.py` (`logs/unk_rate.json`) |
+| Tables 3-4 and the tactic-bias probe, as run | `logs/kernel_verified_multiseed.log`, `logs/survival_holdout87.log`, `logs/tactic_bias.log` |
 | The adaptive cutoff makes no difference under our fixed budget — we checked candidate by candidate rather than assuming it | `evals/ablate_replay_selection.py` (876/876 agreement) |
 | An early attempt to harden the scorer against plausible-but-wrong guesses backfired and made it rank correct proofs *below* random junk; mining training examples from the right kind of source instead fixed it | `training/mine_hard_negatives_v3.py` → `finetune_v9_v3.py` (the fix) → `mine_hard_negatives_v4.py` → `finetune_v9_v4.py` (the version used in Tables 2–3; as of 2026-10-04, mining is restricted to a 351-theorem train split so the held-out 87 used for Table 3 are never seen in training — see Table 3's note) |
 

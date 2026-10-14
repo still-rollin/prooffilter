@@ -85,7 +85,7 @@ export PYTORCH_ENABLE_MPS_FALLBACK=1 # needed on Apple Silicon
 # Step 1 alone: how good is the rule-based filter on its own?
 python -m evals.eval_fast_symbolic_large
 
-# The headline result: 12.7% -> 71.8% (Table 1 / Figure 1 in the paper)
+# The headline result: 12.1% -> 71.8% (Table 1 / Figure 1 in the paper)
 python -m evals.deepseek_replay_audit
 
 # Breaks the pipeline into its 3 steps to show which one is doing the work

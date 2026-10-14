@@ -1,0 +1,11 @@
+HOLDOUT_ONLY=1: restricted 438 -> 87 theorems (held out from V9-v4's hard-negative mining)
+Theorems: N=87 | seeds=[0, 1, 2, 3, 4] | hard_noise=True
+
+config         | step-1 recovery    | survival@4         | nodes/thm
+------------------------------------------------------------------------
+baseline       |  12.9 +/-  4.3     |   0.0 +/-  0.0     | 4.6
+ccp_v5         |  83.2 +/-  1.0     |  35.6 +/-  3.8     | 12.1
+ccp_v9_orig    |   1.1 +/-  0.0     |   0.0 +/-  0.0     | 4.1
+ccp_v9_v2      |  21.4 +/-  0.6     |   5.1 +/-  0.6     | 5.4
+ccp_v9_v3      |  47.8 +/-  0.6     |  16.8 +/-  2.4     | 7.8
+ccp_v9_v4      |  92.4 +/-  1.9     |  53.1 +/-  1.7     | 13.7

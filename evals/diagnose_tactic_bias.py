@@ -7,11 +7,11 @@ real Lean 4 kernel. Reports, per tactic:
   - solves: number of statements it actually closes at the kernel
   - mean(neural score | solves) vs mean(neural score | fails)
 
-The claim under test (paper Sec. 3.5): the refined scorer's top-1 choice is
-nearly goal-independent -- e.g. `positivity` top-ranked on ~45% of
-statements yet solving none, while omega/nlinarith/simp are never top-1
-despite being the only solvers on dozens of theorems. This is the
-documented motivation for training/mine_hard_negatives_v5.py.
+Result (V9-v4 retrained on the 351-theorem split, logged in
+logs/tactic_bias.log): linarith is top-1 on 97.1% of statements yet solves
+only 23; nlinarith/norm_num/simp/positivity/aesop are never top-1 although
+nlinarith, norm_num and aesop solve 27, 26 and 32; positivity solves none.
+This is the documented motivation for training/mine_hard_negatives_v5.py.
 
 Cost: 244 x 8 = 1,952 kernel calls (~160ms amortized => ~5 min) plus
 ~1-2 min of MPS scoring. No caching -- run once and keep the stdout.

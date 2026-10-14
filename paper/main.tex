@@ -118,7 +118,7 @@ budget -- a measure of the selection sub-problem in isolation, not of
 end-to-end live-generator theorem-proving capability.
 A stage ablation decomposes this result: the neural scorer alone is the
 quality engine, the symbolic guard trades ${\sim}$16 percentage points of
-solve rate for a 6.4$\times$ wall-clock speedup, and CCP's selection is
+solve rate for a 6.3$\times$ wall-clock speedup, and CCP's selection is
 identical to plain top-4 on all 1,314 theorem-seeds tested. Supporting
 results show 10.0\% $\to$ 12.8\% kernel-verified solve rate and, on a
 held-out theorem split (Sec.~\ref{sec:limits}), 12.9\% $\to$ 83.2\%
@@ -143,9 +143,11 @@ train/test leakage through canonical state hashes (0.58\% under a random
 split, 0.03\% under a file split), and document every construction bug
 caught along the way. Baselines (BM25, MiniLM, LeanDojo's ReProver
 retriever, and a train-frequency prior) are reported modestly: BM25 wins
-wherever the signal is exact names, a renaming-sensitivity probe scores
-both BM25 and MiniLM \emph{below chance}, confirming the same lexical-signal
-failure mode Study I finds in its scorer's gameable lexical prior, and
+wherever the signal is exact names, a renaming-sensitivity probe initially scored
+both BM25 and MiniLM below chance, but we trace most of that to the
+probe's own construction (the renamed positive is the least
+lexically similar candidate by design) and report matched-control
+conditions that isolate the genuine effect, and
 tactic prediction is unsolved by every method tried.
 
 Code and data for every numbered result in both studies are publicly
@@ -219,7 +221,7 @@ replay-audit protocol (cross-theorem distractors, cached kernel verdicts).
 optional symbolic-guard stage (off by default; Sec.~\ref{sec:pipeline}),
 plus a stage ablation showing the scorer is the quality engine, the guard
 an efficiency stage (${\sim}$16 percentage points of solve rate for
-6.4$\times$ wall-clock speed), and CCP a measured no-op under the top-4
+6.3$\times$ wall-clock speed), and CCP a measured no-op under the top-4
 cap. (3)~The hard-negative inversion finding, its partial repair, and a
 full, publicly available reproducibility artifact.
 
@@ -238,9 +240,10 @@ reproducibly from 303,870 proof steps with no kernel in the loop.
 (5)~A silver-vs-gold validation of mined premise labels with a quantified
 recall ceiling, and a leakage analysis under two splits, rather than
 assuming a mined benchmark's labels or its train/test separation are
-clean. (6)~A renaming-sensitivity probe that drives two real baselines
-(BM25, MiniLM) below chance, a direct benchmark-side analogue of Study I's
-gameable lexical prior (Sec.~\ref{sec:discussion}), plus a documented
+clean. (6)~A renaming-sensitivity probe, an audit showing that its original
+construction confounds the result (below-chance scores are largely a
+construction artifact), and matched-control conditions that separate that
+artifact from genuine sensitivity to renaming, plus a documented
 unicode-normalisation construction bug and bootstrap-confidence-interval
 baselines released alongside all builders and tests.
 
@@ -313,8 +316,8 @@ letting "the full pipeline" stand in silently for one or the other.
 \draw[arr] (guard) -- (scorer);
 \draw[arr] (scorer) -- (ccp);
 \draw[arr] (ccp) -- node[above, font=\scriptsize]{$T(s)$, $\le\! 4$ cands.} (kernel);
-\node[cost, below=1mm of guard] {0.021\,ms/cand.};
-\node[cost, below=1mm of scorer] {${\sim}$4.5\,ms/cand.};
+\node[cost, below=1mm of guard] {${\sim}$1.1\,ms/cand.};
+\node[cost, below=1mm of scorer] {${\sim}$6.2\,ms/surv.};
 \node[cost, below=1mm of ccp] {$<$0.01\,ms};
 \node[cost, below=1mm of kernel] {${\sim}$160\,ms/call};
 \end{tikzpicture}%
@@ -328,7 +331,7 @@ cheap stages jointly rank highest.}
 
 \noindent\textbf{Symbolic guard.}
 The first and cheapest stage is a deterministic, rule-based filter: no
-model weights, no training, and a per-candidate cost of 0.021\,ms. It
+model weights, no training, and a per-candidate cost of 0.021\,ms on single tactic steps (${\sim}$1.1\,ms on the whole-proof candidates of Sec.~\ref{sec:cost}). It
 comprises nineteen named rules spread across five categories, placeholder
 tactics, Lean~3 syntax leaked into Lean~4 output, general syntax errors,
 hallucinated identifiers, and shallow typing mismatches, evaluated
@@ -389,17 +392,17 @@ binary cross-entropy on 303,227 (state, tactic) pairs mined from Mathlib
 proof as a positive and other, non-matching tactics as negatives.
 Tokenisation is deliberately simple, plain whitespace splitting with an
 UNK fallback for unseen tokens, rather than a learned subword vocabulary,
-and we disclose the resulting cost directly: 19.7\% of tactic tokens map
-to UNK on the training distribution (19.4\% on the replay-audit steps),
+and we disclose the resulting cost directly: 23.0\% of tactic tokens map
+to UNK on the training distribution (19.4\% on the replay-audit steps;
+\texttt{evals/measure\_unk\_rate.py}),
 since this scheme glues punctuation to adjacent identifiers and treats
 every distinct numeral as a separate unseen token. We compared this
 2-layer, segment-aware architecture against a 4-layer variant that simply
 concatenates state and candidate text with no segment embeddings; the
-4-layer variant blocks more outright hallucinations (41.8\% vs.\ 10.8\%)
-but at the cost of discarding four in ten genuinely correct tactics
-(60.3\% vs.\ 89.3\% recall), and runs at ${\sim}$30\,ms per candidate
-against ${<}5$\,ms for the 2-layer model; we keep the smaller, faster,
-higher-recall model as the deployed scorer. Finally, a lexical prior
+4-layer variant blocks more outright hallucinations (39.3\% vs.\ 11.6\%)
+but at the cost of discarding nearly four in ten genuinely correct tactics
+(61.8\% vs.\ 89.3\% recall; 1,000 randomly sampled Mathlib theorems, fixed seed,
+\texttt{logs/cross\_vs\_dual.log}); we keep the smaller, higher-recall model as the deployed scorer. Throughout, ``V5'' denotes this scorer (\texttt{massive\_neural\_filter.pth}); the checkpoint named \texttt{v9\_v5} is an unrelated debiasing fine-tune (Sec.~\ref{sec:limits}), and V9-v4 is the hard-negative-refined variant. Finally, a lexical prior
 $\rho(s,a)$, the token overlap between the goal and the candidate tactic,
 \begin{equation}
 \rho(s,a)=\frac{|\mathrm{toks}(\mathrm{goal}(s))\cap\mathrm{toks}(a)|}{|\mathrm{toks}(a)|},
@@ -610,7 +613,7 @@ not end-to-end gains in a live generate-and-prove loop
 (Sec.~\ref{sec:limits}).
 \end{keyfinding}
 
-The oracle's 79.0\% (versus 0.9\% before an indentation-normalisation fix)
+The oracle's 79.0\%
 confirms the harness handles multi-line released proofs faithfully. The V5
 scorer alone reaches 71.8\%, a 5.9$\times$ gain over the baseline and 91\%
 of the oracle ceiling, at identical kernel cost. Writing
@@ -638,7 +641,7 @@ because the guard rejects some genuine candidates along with the bad
 ones. Meanwhile CCP's selection is identical to plain top-4 on all 1,314
 theorem-seeds tested, confirming it changes nothing under this budget. So
 on this pool the guard's contribution is not selection quality but the
-efficiency measured in Sec.~\ref{sec:cost} (86.7\% pruned, 6.4$\times$ speedup): a
+efficiency measured in Sec.~\ref{sec:cost} (86.7\% pruned, 6.3$\times$ speedup): a
 real trade-off between a faster pipeline and a smaller number of correct
 proofs let through.
 
@@ -767,13 +770,15 @@ search depth.
 
 \subsection{Cost}
 \label{sec:cost}
-Filtering costs ${\sim}$3.8\,ms/candidate amortized over the 30-candidate
-pool (0.021\,ms guard; ${\sim}$4.5\,ms scorer on survivors, split as
-0.071\,ms encode, 4.468\,ms neural forward, and 0.006\,ms lexical prior),
+On the replay-audit pools (whole-proof candidates, V5 scorer, 100 theorems),
+filtering costs ${\sim}$4.1\,ms/candidate amortized over the 30-candidate
+pool (1.14\,ms guard on every candidate; on the 47\% of candidates that
+survive it, ${\sim}$6.2\,ms scorer, split as 0.09\,ms encode, 6.07\,ms
+neural forward, and 0.02\,ms lexical prior; \texttt{logs/selection\_cost.json}),
 versus ${\sim}$160\,ms per kernel call amortized over verification batches
 (measured, not modelled). The selector submits a mean of 4.0 of 30
 candidates per theorem: 86.7\% pruned before the kernel, 7.5$\times$
-fewer kernel calls, and a measured 6.4$\times$ wall-clock speedup per
+fewer kernel calls, and a measured 6.3$\times$ wall-clock speedup per
 theorem. Selection is not only effective here but nearly free.
 
 \section{What This Shows, and What It Doesn't}
@@ -834,7 +839,8 @@ is similarly not spread uniformly: on the 346/438 theorems whose released
 proof still verifies, proofs average 44.5 lines; on the 92 that no longer
 verify under our pinned Mathlib, proofs average 114.6 lines (statements
 average 83 vs.\ 112 characters), and the failures skew toward harder
-competition problems (e.g.\ AIME). The gap is concentrated in longer,
+competition problems (failure rate 46\% for AIME and 50\% for IMO, against
+13\% for \texttt{mathd}). The gap is concentrated in longer,
 more complex proofs, consistent with Mathlib drift accumulating across
 more lemma calls, rather than being a random or difficulty-independent
 artifact of the harness.
@@ -926,99 +932,101 @@ evidence to those labels themselves.
 
 \section{PSEB: A Proof-State Embedding Benchmark}
 \label{sec:pseb}
-Benchmarks for neural theorem proving usually assume their labels. PSEB
-inverts this: the benchmark is kernel-free by construction (no Lean
-kernel call is needed to score a prediction), and its contribution is the
-\emph{calibration record} around the labels -- how much they can be
-trusted, and exactly where they cannot. We release eight deterministic
-tasks over normalised Lean~4 proof states, built from 303,870 proof
-steps across 64,031 theorems, together with a silver-vs-gold validation
-of the premise labels, a leakage analysis under two splits, a documented
-normalisation pitfall, and modest baselines reported with bootstrap
-confidence intervals. Numbers below are single-seed ($n{=}1000$) point
-estimates unless noted; seeds 1--2 confirm stability.
+Retrieval components for Lean, such as premise selectors and tactic
+rankers, are routinely evaluated against labels mined from existing proofs.
+How complete and how accurate those labels are is seldom reported, yet it
+limits what any score on them can mean. PSEB addresses both needs. It
+provides eight tasks over Lean~4 proof states, constructed from 303,870
+steps in 64,031 Mathlib theorems, and it measures the quality of its own
+labels. Since every label is derived from the proof trace, evaluation
+requires no kernel calls and completes in minutes on a single laptop.
+Unless noted otherwise, results use seed~0 and $n{=}1000$ queries.
 
-\subsection{Tasks}
+\subsection{Construction and tasks}
 \label{sec:psebtasks}
-From the trace we normalise every proof state (unicode-first hypothesis
-renaming to $v_0, v_1, \ldots$ by first appearance, SHA-1 canonical hash,
-pure-ASCII transliteration) and split whole theorems by file (seed 0):
-6,422 test theorems, 30,856 test steps. Table~\ref{tab:psebtasks}
-summarises the eight tasks.
+Each proof state is normalised by renaming hypotheses to
+$v_0, v_1, \ldots$ in order of first appearance, transliterating to ASCII,
+and hashing the canonical form with SHA-1 for deduplication. Theorems are
+assigned whole to train or test by source file, which gives a test split of
+6,422 theorems and 30,856 steps. Table~\ref{tab:psebtasks} lists the six
+scored tasks. Two further tasks, duplicate-state detection (T4,
+$n{=}3{,}516$) and duplicate-statement detection (T5, $n{=}55$), serve as
+sanity checks that every baseline solves, and we exclude them from the
+analysis.
 
 \begin{table}[h]
 \centering
 \small
-\caption{The eight PSEB tasks (test split).}
+\caption{The six scored PSEB tasks (test split).}
 \label{tab:psebtasks}
-\begin{tabular}{p{0.7cm}p{6.6cm}r}
+\begin{tabular}{p{0.6cm}p{4.9cm}p{2.5cm}p{1.9cm}r}
 \toprule
 \rowcolor{tablehead}
-Task & Definition & $n$ \\
+Task & Definition & Labels from & Metric & $n$ \\
 \midrule
-T1 & state $\to$ premises (silver: dotted identifiers mined from tactic \texttt{[\ldots]}) & 5,695 \\
-T2 & state $\to$ tactic (multi-positive by canonical state hash) & 30,856 \\
-T3 & (before, after) $\to$ tactic & 30,856 \\
-T4 & duplicate states by hash (sanity check) & 3,516 \\
-T5 & duplicate statements by hash (sanity check) & 55 \\
-T6 & tactic applicability, 1 observed + 4 assumed negatives (lower bound) & 154,280 \\
-T7 & renaming-sensitivity probe: anchor vs.\ renamed variant + 9 negatives & 30,358 \\
-T8 & statement $\to$ subject area (25 areas) & 6,418 \\
+T1 & state $\to$ premises named in tactic \texttt{[\ldots]} & trace; gold-checked & MRR, R@10 & 5,695 \\
+T2 & state $\to$ tactic used at that state & trace & MRR & 30,856 \\
+T3 & (before, after) $\to$ tactic & trace & MRR & 30,856 \\
+T6 & applicability: 1 observed, 4 sampled negatives & trace & acc@1 & 154,280 \\
+T7 & renaming sensitivity (Sec.~\ref{sec:t7}) & constructed & acc@1 & 30,358 \\
+T8 & statement $\to$ subject area (25 areas) & file path & accuracy & 6,418 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-T4/T5 are sanity checks (both baselines score 1.000, as designed). T7's
-renaming covers hypotheses declared alone on their line (multi-binder
-lines are untouched) -- a \emph{partial} renaming, already enough to
-break both baselines (Sec.~\ref{sec:psebbaselines}).
-
-\subsection{Label Quality: Validation Against Gold Annotations}
+\subsection{Label quality}
 \label{sec:psebcalibration}
-\noindent\textbf{Silver vs.\ gold (T1).} Against 255,320 LeanDojo-annotated
-steps \cite{yang2023leandojo}, bracket-mined premise labels give micro
-precision 0.954 and recall 0.404. The loss is structured, not random:
-39.3\% of gold premises never occur inside brackets at all (recall
-ceiling 0.607 for \emph{any} bracket mining), and recall tracks the
-tactic mix -- \texttt{rw} 0.672, \texttt{simp} 0.687, \texttt{dsimp}
-0.893 vs.\ \texttt{exact} 0.022, \texttt{apply} 0.013. A consumer of
-this benchmark can predict label completeness from their slice's tactic
-profile, rather than treating every label as equally trustworthy.
+\noindent\textbf{Comparison with gold annotations.} T1 labels are the
+premises named inside tactic brackets. Against the premise annotations of
+LeanDojo \cite{yang2023leandojo} on 255,320 steps, they reach a precision
+of 0.954 and a recall of 0.404. The shortfall in recall is largely
+structural: 39.3\% of gold premises never occur inside brackets, which
+caps the recall of any bracket-based miner at 0.607. Within that cap,
+recall depends on the tactic, from 0.672 for \texttt{rw} and 0.687 for
+\texttt{simp} down to 0.022 for \texttt{exact} and 0.013 for
+\texttt{apply}. The completeness of T1 labels on a given slice can
+therefore be estimated from its tactic distribution.
 
-\noindent\textbf{Leakage.} 26 of 4,506 test states (0.58\%) have a
-canonical-hash twin in train under LeanDojo's random split; under our
-file split, 9 of 30,856 states (0.03\%) and 30 of 6,418 statements
-(0.47\%) do. We report both splits rather than only the more flattering
-one.
+\noindent\textbf{Leakage.} Under LeanDojo's random split, 26 of 4,506 test
+states (0.58\%) have a canonical-hash duplicate in the training set. Under
+our file split the corresponding figures are 9 of 30,856 states (0.03\%)
+and 30 of 6,418 statements (0.47\%).
+
+\noindent\textbf{Scope.} T1 is the only task validated against external
+annotations. Labels for T2, T3 and T6 record the tactic that was used,
+not every tactic that would succeed, so scores on these tasks measure
+agreement with the Mathlib trace. T6 accuracy is accordingly a lower bound,
+since a sampled negative may also apply at the state.
 
 \subsection{Baselines}
 \label{sec:psebbaselines}
-Table~\ref{tab:psebresults} reports four baselines: BM25
-\cite{robertson2009bm25}, all-MiniLM-L6-v2 \cite{wang2020minilm},
-LeanDojo's ReProver retriever \cite{yang2023leandojo}, and a
-train-frequency prior. The cross-task pattern, confirmed by bootstrap
-95\% confidence intervals over seeds 1--2 ($n{=}2000$), is: \textbf{lexical
-wins on exact names} (T1: BM25 MRR 0.415 [0.401, 0.429] vs.\ MiniLM 0.375
-[0.357, 0.393]; T6: 0.541 [0.520, 0.564] vs.\ 0.470 [0.449, 0.491] --
-non-overlapping), \textbf{neural wins on topic semantics} (T8: 0.952
-vs.\ 0.895), and \textbf{a rough tie on tactic prediction} (T2: BM25
-0.268 [0.252, 0.283] vs.\ MiniLM 0.305 [0.287, 0.323] -- overlapping; no
-reliable neural edge). A train-frequency prior (``guess the most common
-tactics'') scores MRR 0.210/0.204 with R@1 0.175 -- its rank-1 nearly
-matches BM25's, but its recall is flat in $k$ (0.21 $\to$ 0.23) while the
-real methods reach 0.43--0.44: their edge is ranking depth, not rank-1
-accuracy. ReProver leads T1 (MRR 0.602, R@1 0.346), but this is a
-\emph{system} comparison, not an apples-to-apples retriever comparison:
-its candidates carried statement text for 26.2\% of mentions, and while
-coverage is symmetric between positives (26.6\%) and distractors
-(26.2\%), statement text may still help true positives differentially,
-so the exact matched-representation margin is unpinned.
+We evaluate BM25 \cite{robertson2009bm25}, all-MiniLM-L6-v2
+\cite{wang2020minilm}, the ReProver retriever of LeanDojo
+\cite{yang2023leandojo} (applied to T1 only, the one task whose candidates
+are premises), and a train-frequency prior. Table~\ref{tab:psebresults}
+gives the results.
+
+Lexical matching is strongest where the target is an exact name. BM25
+outperforms MiniLM on T1 and T6, and bootstrap intervals over seeds 1--2
+($n{=}2000$) do not overlap (T1 MRR 0.415 against 0.375; T6 0.541 against
+0.470). The dense model is strongest on subject area (T8, 0.952 against
+0.895). On tactic prediction neither method is reliably ahead (T2 MRR 0.268
+against 0.305, with overlapping intervals), and absolute scores remain low
+for both (T2 and T3 MRR at most 0.31). The frequency prior reaches MRR 0.21
+and R@1 0.175 on T2, close to BM25 at rank one, but its recall is flat in
+$k$ (0.21 to 0.23) while that of BM25 and MiniLM rises to 0.43--0.44, so
+the difference between methods lies in ranking depth.
+
+ReProver attains the highest T1 score (MRR 0.602). The comparison is
+between systems and not between retrievers alone: its candidates carried
+statement text for 26.2\% of mentions, with similar coverage for positives
+(26.6\%) and distractors (26.2\%), and we have not isolated the effect of
+this text on true positives.
 
 \begin{table}[h]
 \centering
 \small
-\caption{PSEB baseline results, seed 0, $n{=}1000$. Best non-system
-result bold per row.}
+\caption{PSEB baselines, seed 0, $n{=}1000$. Best non-system result bold.}
 \label{tab:psebresults}
 \begin{tabular}{llcccc}
 \toprule
@@ -1030,23 +1038,59 @@ T1 & MRR & 0.070 & 0.417 & 0.361 & \textbf{0.602} \\
 T2 & MRR & 0.052 & 0.268 & \textbf{0.301} & --- \\
 T3 & MRR & 0.049 & 0.275 & \textbf{0.289} & --- \\
 T6 & acc@1 & 0.187 & \textbf{0.569} & 0.485 & --- \\
-\rowcolor{kernelred!10}
-T7 & acc@1 & 0.099 & 0.015 & 0.038 & --- \\
 T8 & acc & 0.075 & 0.895 & \textbf{0.952} & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{keyfinding}{Remark}
-T7's renaming probe scores \emph{both} real baselines below the 0.099
-chance rate (BM25 0.015, MiniLM 0.038): once hypothesis names are
-systematically renamed, the lexical and shallow-semantic signal both
-methods otherwise rely on becomes \emph{anti-correlated} with the right
-answer. This is the benchmark-label-side counterpart of Study I's
-gameable lexical prior (Sec.~\ref{sec:limits}) -- two independent
-instruments, calibrated two different ways, finding the same failure
-mode in formal-mathematics signal.
-\end{keyfinding}
+\subsection{Renaming sensitivity (T7)}
+\label{sec:t7}
+Renaming bound hypotheses does not change the meaning of a Lean state, so a
+representation of the state should be largely insensitive to it. T7 presents
+an anchor state and ten candidates, one of which is a renamed copy of the
+anchor, and asks the model to identify the copy. As released, BM25 scores
+0.015 and MiniLM 0.038, against a chance rate of 0.099.
+
+These scores follow from how the candidates were built. The positive has
+all of its hypotheses renamed, whereas the nine negatives (five selected
+for rare-token overlap with the anchor, four random) keep their original
+names. The correct candidate is therefore the least lexically similar to the
+anchor by design, and any lexical method scores below chance on the
+released file.
+
+To remove this confound we rebuilt T7 from the raw trace with matched
+controls (Table~\ref{tab:t7suite}). The rebuild is independent of the
+released file, and its legacy condition gives a BM25 accuracy of 0.078
+rather than 0.015. When the negatives are renamed as well, BM25 reaches
+0.514, and MiniLM reaches 0.738 under canonical renaming and 0.464 under
+fresh random names. MiniLM accuracy falls from 0.985 on an unchanged copy
+to 0.464 under independent random names, which indicates a genuine but
+smaller sensitivity to renaming. The BM25 score of 0.645 on the unchanged
+copy is a scoring artefact: length normalisation allows a short hard
+negative to outscore the identical anchor.
+
+\begin{table}[h]
+\centering
+\small
+\caption{T7 under matched controls (acc@1, chance $=0.099$, $n{=}1000$,
+rebuilt from the raw trace). \emph{noop}: positive is the anchor.
+\emph{legacy}: positive renamed, negatives raw (the released design).
+\emph{neutral}: positive and negatives all renamed, either to
+$v_0, v_1, \ldots$ (\emph{canon}) or to independent random identifiers
+(\emph{fresh}).}
+\label{tab:t7suite}
+\begin{tabular}{lccc}
+\toprule
+\rowcolor{tablehead}
+Condition & Rand. & BM25 & MiniLM \\
+\midrule
+noop & 0.099 & 0.645 & 0.985 \\
+legacy & 0.099 & 0.078 & 0.108 \\
+neutral, canon & 0.099 & 0.514 & 0.738 \\
+neutral, fresh & 0.099 & 0.514 & 0.464 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Discussion: A Shared Failure Mode}
 \label{sec:discussion}
@@ -1061,14 +1105,16 @@ how much weight the shortcut is given (Sec.~\ref{sec:limits}). The
 hard-negative-refined scorer shows a related pattern, learning to
 prefer certain tactic \emph{identities} almost independently of whether
 they fit the goal (Listing~1). In Study II, the same shape of failure
-appears from the opposite direction: BM25 and MiniLM both perform well
-whenever surface lexical overlap happens to track the right answer (T1,
-T6), but T7's renaming probe breaks that overlap while leaving the
-underlying mathematics unchanged, and both baselines drop \emph{below
-chance} (Sec.~\ref{sec:psebbaselines}). In both studies, a signal that
-looks like understanding under ordinary conditions turns out, once
-stress-tested, to track something shallower: token identity rather than
-semantic or logical fit.
+appears in a weaker form: BM25 and MiniLM both perform well whenever
+surface lexical overlap happens to track the right answer (T1, T6), and
+under matched-control renaming MiniLM loses roughly half its accuracy
+(0.985 to 0.464, Table~\ref{tab:t7suite}) although the underlying
+mathematics is unchanged. We note that T7's original below-chance scores
+were largely a construction artifact (Sec.~\ref{sec:t7}), so we
+do not claim they show anti-correlation with the right answer. In both
+studies, a signal that looks like understanding under ordinary conditions
+loses much of its accuracy once stress-tested, though the two failures
+are not the same mechanism.
 
 The practical implication is the same in both studies: a lexical signal's
 apparent accuracy is not by itself evidence that it has learned the
@@ -1113,8 +1159,8 @@ bracket-mined labels can be trusted, rather than competing with it as a
 retrieval system. BM25 \cite{robertson2009bm25} and MiniLM
 \cite{wang2020minilm} are standard baselines in general text retrieval;
 PSEB's contribution is not either method but the renaming-sensitivity
-probe (Sec.~\ref{sec:psebbaselines}), a check general-domain retrieval
-benchmarks rarely run, since renaming an entity usually changes its
+probe and its matched controls (Sec.~\ref{sec:t7}), a check
+general-domain retrieval benchmarks rarely run, since renaming an entity usually changes its
 meaning while renaming a bound hypothesis variable in Lean never does.
 
 \section{Conclusion}
@@ -1129,8 +1175,9 @@ stages, since a cheap symbolic guard can trade quality for speed rather
 than adding to it. Study II applies the same discipline one level down,
 to the benchmarks selection components are trained and evaluated on: a
 kernel-free benchmark's mined labels are not automatically trustworthy,
-and the same lexical shortcuts that make a selector gameable (Study I)
-make a retrieval baseline fail a renaming probe outright (Study II). We
+and lexical signal that makes a selector gameable (Study I) also leaves
+a retrieval baseline sensitive to meaning-preserving renaming (Study II),
+once the probe's own construction confound is controlled for. We
 release the replay-audit protocol and PSEB's full builders, tests, and
 baselines so future work can run both kinds of check by default: a
 benchmark that cannot punish a bad ranker cannot be trusted to reward a
@@ -1243,15 +1290,13 @@ disjoint costs gives the stated total, and dividing the baseline's $nc_k$
 by it gives $\sigma$. \qed
 \end{proof}
 \noindent Substituting the measured values from Sec.~\ref{sec:cost}
-($n{=}30$, $c_g{=}0.021$\,ms, $c_s{\approx}4.5$\,ms, $m\approx30\times
-(1{-}0.867){\approx}4$ (candidates not pruned before scoring, consistent
-with 86.7\% pruned overall), $k{=}4.0$, $c_k{\approx}160$\,ms) gives
-$\sigma\approx\frac{30\times160}{30\times0.021+4\times4.5+4\times160}
-=\frac{4800}{0.63+18+640}\approx 7.3$, within the right order of the
-measured 6.4$\times$ wall-clock figure; the gap between the two is
-expected, since Eq.~\ref{eq:speedup} ignores fixed per-batch overhead
-(Mathlib import, process startup) that the measured wall-clock figure
-necessarily includes and that does not scale with $n$.
+($n{=}30$, $c_g{\approx}1.14$\,ms, $c_s{\approx}6.2$\,ms, $m\approx30\times
+0.473{\approx}14$ guard survivors, $k{=}4.0$, $c_k{\approx}160$\,ms) gives
+$\sigma\approx\frac{30\times160}{30\times1.14+14\times6.2+4\times160}
+=\frac{4800}{34+87+640}\approx 6.3$, matching the measured
+6.3$\times$ wall-clock figure; Eq.~\ref{eq:speedup} omits fixed per-batch
+overhead (Mathlib import, process startup), which is small relative to
+the kernel time at this batch size.
 
 \subsection{Additional Worked Examples}
 

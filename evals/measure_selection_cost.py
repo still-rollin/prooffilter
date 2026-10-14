@@ -114,7 +114,7 @@ def main():
     log(f"device={device} n={N} seed={SEED}")
     with open("models/universal_vocab.json") as f:
         vocab = json.load(f)
-    scorer = Scorer(MODELS["v9_v4"], vocab)
+    scorer = Scorer(MODELS[os.environ.get("COST_MODEL", "v9_v4")], vocab)
     scorers = {"v9_v4": scorer}
 
     theorems = [t for t in json.load(open(DATA_FILE)) if t.get("proof", "").strip()]
@@ -178,7 +178,7 @@ def main():
         "n_theorems": len(theorems),
         "n_candidates": n_cands,
         "seed": SEED,
-        "checkpoint": MODELS["v9_v4"],
+        "checkpoint": MODELS[os.environ.get("COST_MODEL", "v9_v4")],
         "device": str(device),
         "per_candidate_ms": {
             # guard runs on every candidate; scorer stages only on survivors.

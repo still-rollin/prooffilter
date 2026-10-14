@@ -2,15 +2,15 @@
   "n_theorems": 100,
   "n_candidates": 3000,
   "seed": 0,
-  "checkpoint": "models/massive_neural_filter_v9_v4.pth",
+  "checkpoint": "models/massive_neural_filter.pth",
   "device": "mps",
   "per_candidate_ms": {
-    "guard": 1.0297293886493815,
-    "encode_per_survivor": 0.06757614285576172,
-    "neural_per_survivor": 5.762561891461202,
-    "lexical_per_survivor": 0.01324320503783237,
-    "scorer_amortized": 2.7639193262148183,
-    "total_amortized": 3.7936487148641995
+    "guard": 1.1370655163846095,
+    "encode_per_survivor": 0.08806341038103734,
+    "neural_per_survivor": 6.066105475121841,
+    "lexical_per_survivor": 0.02014280120249663,
+    "scorer_amortized": 2.920449427811642,
+    "total_amortized": 4.057514944196252
   },
   "guard_pass_rate": 0.473,
   "mean_selected_per_theorem": 4.0,
@@ -23,7 +23,7 @@
   "measured_kernel_ms_per_candidate": 159.95514999588826,
   "wall_clock_per_theorem_ms": {
     "baseline": 4798.654499876648,
-    "filtered": 753.630061429479
+    "filtered": 761.5460483094406
   },
-  "wall_clock_speedup": 6.3673873236619585
+  "wall_clock_speedup": 6.301200709437337
 }

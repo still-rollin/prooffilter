@@ -41,3 +41,9 @@ temp_*.lean
 !logs/kernel_eval_state.json
 !logs/deepseek_replay_state.json
 !logs/*.json
+
+# PSEB: keep saved results, ignore rebuilt task files and generated samples
+!pseb/results/*.json
+pseb/tasks_full/
+pseb/tactic_freq.json
+pseb/pseb_sample_200.json

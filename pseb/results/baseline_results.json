@@ -1,0 +1,117 @@
+{
+  "config": {
+    "tasks": [
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t7"
+    ],
+    "methods": [
+      "random",
+      "bm25",
+      "minilm"
+    ],
+    "sample": 1000,
+    "seed": 0
+  },
+  "results": {
+    "t1": {
+      "random": {
+        "n_queries": 1000,
+        "mrr": 0.0696451066418403,
+        "recall@1": 0.00715,
+        "recall@5": 0.041508462779051014,
+        "recall@10": 0.0866301831338596
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "mrr": 0.4167329348884067,
+        "recall@1": 0.15011673881673882,
+        "recall@5": 0.5907242243867243,
+        "recall@10": 0.8642515278838808
+      },
+      "_elapsed_s": 1.4
+    },
+    "t2": {
+      "random": {
+        "n_queries": 1000,
+        "mrr": 0.052279486067133,
+        "recall@1": 0.0075,
+        "recall@5": 0.0485,
+        "recall@10": 0.0885
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "mrr": 0.26768907089205607,
+        "recall@1": 0.165,
+        "recall@5": 0.3125,
+        "recall@10": 0.4345
+      },
+      "_elapsed_s": 1.6
+    },
+    "t3": {
+      "random": {
+        "n_queries": 1000,
+        "mrr": 0.04926737935543471,
+        "recall@1": 0.006,
+        "recall@5": 0.044,
+        "recall@10": 0.0885
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "mrr": 0.2745319343458909,
+        "recall@1": 0.182,
+        "recall@5": 0.338,
+        "recall@10": 0.441
+      },
+      "_elapsed_s": 2.4
+    },
+    "t4": {
+      "random": {
+        "n_queries": 1000,
+        "mrr": 0.04626322895235651,
+        "recall@1": 0.005,
+        "recall@5": 0.042,
+        "recall@10": 0.088
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "mrr": 1.0,
+        "recall@1": 0.9995,
+        "recall@5": 1.0,
+        "recall@10": 1.0
+      },
+      "_elapsed_s": 2.3
+    },
+    "t5": {
+      "random": {
+        "n_queries": 55,
+        "mrr": 0.039713383112882326,
+        "recall@1": 0.0,
+        "recall@5": 0.01818181818181818,
+        "recall@10": 0.07272727272727272
+      },
+      "bm25": {
+        "n_queries": 55,
+        "mrr": 1.0,
+        "recall@1": 1.0,
+        "recall@5": 1.0,
+        "recall@10": 1.0
+      },
+      "_elapsed_s": 0.0
+    },
+    "t7": {
+      "random": {
+        "n_queries": 1000,
+        "accuracy@1": 0.099
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "accuracy@1": 0.959
+      },
+      "_elapsed_s": 0.5
+    }
+  }
+}

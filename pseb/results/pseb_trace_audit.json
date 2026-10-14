@@ -1,0 +1,65 @@
+{
+  "trace_path": "../backend/raw/mathlib_massive_all.json",
+  "theorems": 64034,
+  "steps": 303870,
+  "median_steps_per_theorem": 2,
+  "theorem_key_shapes": [
+    {
+      "keys": [
+        "file_path",
+        "num_steps",
+        "proof_steps",
+        "statement",
+        "theorem_name"
+      ],
+      "count": 64034
+    }
+  ],
+  "step_key_shapes": [
+    {
+      "keys": [
+        "state_after",
+        "state_before",
+        "tactic"
+      ],
+      "count": 303870
+    }
+  ],
+  "steps_with_state_before": 303870,
+  "steps_with_turnstile_in_state_before": 303870,
+  "steps_with_tactic": 303870,
+  "steps_with_state_after": 303870,
+  "steps_with_premises": 0,
+  "design_needs": {
+    "state_before_present": true,
+    "tactic_present": true,
+    "state_after_present": true,
+    "premises_present": false
+  },
+  "first_record_keys": [
+    "file_path",
+    "num_steps",
+    "proof_steps",
+    "statement",
+    "theorem_name"
+  ],
+  "last_record_keys": [
+    "file_path",
+    "num_steps",
+    "proof_steps",
+    "statement",
+    "theorem_name"
+  ],
+  "example_theorem_key_preview": {
+    "theorem_name": "Acc.rec_eq_recC",
+    "file_path": "Batteries/WF.lean",
+    "statement": "theorem rec_eq_recC : @Acc.rec = @Acc.recC :=",
+    "proof_steps": "[{'tactic': 'funext α r motive intro a t', 'state_before': '⊢ @rec = @Acc.recC', 'state_after': 'case h.h.h.h.h.h\\nα : S...",
+    "num_steps": 6
+  },
+  "example_step_key_preview": {
+    "tactic": "funext α r motive intro a t",
+    "state_before": "⊢ @rec = @Acc.recC",
+    "state_after": "case h.h.h.h.h.h\nα : Sort u_1\nr : α → α → Prop\nmotive : (a : α) → Acc r a → Sort u_2\nintro : (x : α) → (h : ∀ (y : α), r..."
+  }
+}

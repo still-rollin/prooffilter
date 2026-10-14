@@ -1,0 +1,9 @@
+{
+ "seed": 0,
+ "n_test_steps": 30856,
+ "n_test_statements": 6418,
+ "leaked_states": 9,
+ "state_leak_rate": 0.00029167746953590875,
+ "leaked_statements": 30,
+ "statement_leak_rate": 0.004674353381115612
+}

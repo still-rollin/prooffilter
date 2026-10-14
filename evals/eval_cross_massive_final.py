@@ -31,6 +31,7 @@ def run_large_eval():
     
     # Load Evaluation Data
     with open(MASSIVE_FILE) as f: all_thms = json.load(f)
+    random.seed(0)
     random.shuffle(all_thms)
     
     valid_test = [] # (state, tactic)

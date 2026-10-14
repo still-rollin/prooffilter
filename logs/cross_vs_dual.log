@@ -1,0 +1,13 @@
+Using device: mps
+
+🚀 STARTING HEAD-TO-HEAD EVALUATION (N=1000) | TAU=0.21
+
+🏆 FINAL SCORECARD: CROSS-ENCODER vs DUAL-ENCODER
+
+| Metric | Dual-Encoder (65k) | Cross-Encoder (65k) | Gain |
+| :--- | :--- | :--- | :--- |
+| **VALID RECALL** | 89.3% | **61.8%** | **+-27.5%** 🚀 |
+| **HALLUC BLOCK** | 11.6% | **39.3%** | **+27.7%** |
+
+[VERDICT]
+Dual-Encoder is still holding its ground. Might need more layers for Cross-Encoder.

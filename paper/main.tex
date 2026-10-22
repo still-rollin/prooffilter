@@ -319,26 +319,48 @@ the kernel, reduces kernel calls by 7.5$\times$, and gives a measured
 
 \section{PSEB: A Proof-State Embedding Benchmark}
 \label{sec:pseb}
-Retrieval components for Lean, such as premise selectors and tactic rankers,
-are routinely evaluated against labels mined from existing proofs. How
-complete and how accurate those labels are is seldom reported, yet it limits
-what a score on them can mean. PSEB provides eight tasks over Lean~4 proof
-states, constructed from 303,870 steps in 64,031 Mathlib theorems, and
-measures the quality of its own labels. Since every label is derived from
-the proof trace, evaluation requires no kernel calls and completes in
-minutes on a single laptop. Unless noted otherwise, results use seed~0 and
-$n=1000$ queries.
+
+A neural prover's intermediate proof states are routinely used to train and
+evaluate two kinds of model: premise selectors, which retrieve relevant
+Mathlib lemmas for a goal, and tactic rankers, which judge candidate next
+steps. Both are typically trained and scored against labels mined from
+existing proofs -- whichever lemma or tactic appears at a given line is
+treated as correct, although the proof could often have continued
+differently. PSEB examines this practice along two axes: label quality,
+by comparison with a hand-checked gold standard (Sec.~\ref{sec:psebcalibration}),
+and robustness, via a renaming probe that changes a state's wording without
+changing its meaning (Sec.~\ref{sec:t7}). All labels come from traces of
+proofs already checked by the kernel when written, so PSEB itself requires
+no kernel calls and builds in minutes on a laptop.
+
+PSEB is built from 303,870 proof steps drawn from 64,031 Mathlib theorems,
+split into eight tasks. Six are scored and compared across methods; two
+serve only as sanity checks (end of Sec.~\ref{sec:psebtasks}). Unless noted,
+results use seed~0 and $n=1000$ queries per task.
 
 \subsection{Construction and tasks}
 \label{sec:psebtasks}
-Each proof state is normalised by renaming hypotheses to
-$v_0, v_1, \ldots$ in order of first appearance, transliterating to ASCII,
-and hashing the canonical form with SHA-1 for deduplication. Theorems are
-assigned whole to train or test by source file, which gives a test split of
-6,422 theorems and 30,856 steps. Table~\ref{tab:psebtasks} lists the six
-scored tasks. Two further tasks, duplicate-state detection (T4,
-$n=3{,}516$) and duplicate-statement detection (T5, $n=55$), serve as
-sanity checks that every baseline solves.
+\noindent\textbf{Construction.}
+Each proof state is canonicalised: hypothesis names are rewritten to
+$v_0, v_1, \ldots$ in order of first appearance, the text is transliterated
+to ASCII, and the result is hashed with SHA-1 for deduplication. Theorems
+are split by source file, so every step of a theorem stays on one side of
+the split; this gives a test set of 6,422 theorems and 30,856 steps.
+
+\noindent\textbf{The six scored tasks.}
+Table~\ref{tab:psebtasks} lists them. T1 is premise selection: retrieving
+the lemmas a goal needs. T2 and T3 predict the tactic used at a state, T3
+with the resulting state as additional context. T6 is applicability: one
+observed tactic against four sampled negatives. T7, detailed in
+Sec.~\ref{sec:t7}, measures sensitivity to renaming. T8 predicts a
+theorem's subject area (25 classes) from its statement -- a coarser,
+topic-level task distinct from the other five.
+
+\noindent\textbf{Sanity-check tasks.}
+T4 (duplicate-state detection, $n{=}3{,}516$) and T5 (duplicate-statement
+detection, $n{=}55$) are not used to compare methods; they check that the
+construction pipeline is not broken. Every baseline solves both, so we
+report no scores for them.
 
 \begin{table}[t]
 \centering
@@ -362,43 +384,54 @@ T8 & statement $\to$ subject area (25 areas) & file path & accuracy & 6,418 \\
 
 \subsection{Label quality}
 \label{sec:psebcalibration}
-\noindent\textbf{Comparison with gold annotations.} T1 labels are the
-premises named inside tactic brackets. Against the premise annotations of
-LeanDojo \cite{yang2023leandojo} on 255,320 steps, they reach a precision
-of 0.954 and a recall of 0.404. The shortfall in recall is largely
-structural: 39.3\% of gold premises never occur inside brackets, which caps
-the recall of any bracket-based miner at 0.607. Within that cap, recall
-depends on the tactic, from 0.672 for \texttt{rw} and 0.687 for \texttt{simp}
-down to 0.022 for \texttt{exact} and 0.013 for \texttt{apply}. The
-completeness of T1 labels on a given slice can therefore be estimated from
-its tactic distribution.
+\noindent\textbf{Comparison with gold annotations.} T1 labels are mined by
+reading off the premises named inside a tactic's \texttt{[\ldots]}
+brackets. Against the separately hand-checked premise annotations of
+LeanDojo \cite{yang2023leandojo}, on 255,320 steps common to both, this
+mining reaches a precision of 0.954 (a mined label is rarely wrong) but a
+recall of only 0.404 (it misses most true premises). The shortfall is
+largely structural rather than a mining error: 39.3\% of gold premises
+never occur inside brackets at all -- an implicit argument to
+\texttt{exact} or \texttt{apply}, for instance -- which caps the recall of
+any bracket-based miner at 0.607. Within that cap, recall depends strongly
+on the tactic: 0.672 for \texttt{rw} and 0.687 for \texttt{simp}, against
+0.022 for \texttt{exact} and 0.013 for \texttt{apply}. T1 label
+completeness on a given slice can therefore be estimated from its tactic
+distribution.
 
-\noindent\textbf{Leakage.} Under LeanDojo's random split, 26 of 4,506 test
-states (0.58\%) have a canonical-hash duplicate in the training set. Under
-our file split the corresponding figures are 9 of 30,856 states (0.03\%)
-and 30 of 6,418 statements (0.47\%).
+\noindent\textbf{Leakage.} A test state that duplicates a training state
+by canonical hash lets a model memorise rather than generalise. Under
+LeanDojo's random, per-step split, 26 of 4,506 test states (0.58\%) have
+such a duplicate in training. Under PSEB's file-level split, where every
+step of a theorem stays on one side, this drops to 9 of 30,856 states
+(0.03\%) and 30 of 6,418 statements (0.47\%).
 
 \subsection{Baselines}
 \label{sec:psebbaselines}
-We evaluate BM25 \cite{robertson2009bm25}, all-MiniLM-L6-v2
-\cite{wang2020minilm}, the ReProver retriever of LeanDojo
-\cite{yang2023leandojo} (applied to T1, whose candidates are premises, and to
-T8 as a nearest-neighbour area classifier), and a train-frequency prior. T6 accuracy is a lower bound,
-since a sampled negative may also apply at the state.
+We compare four methods: BM25 \cite{robertson2009bm25}, a lexical
+keyword-overlap method; all-MiniLM-L6-v2 \cite{wang2020minilm}, a small
+pretrained dense embedding model; the ReProver retriever from LeanDojo
+\cite{yang2023leandojo}, trained specifically for premise selection (run
+on T1, and on T8 as a nearest-neighbour classifier); and a
+train-frequency prior that ignores the state entirely. T6 accuracy is a
+lower bound, since a sampled negative may also apply at the state.
 
 Lexical matching is strongest where the target is an exact name. BM25
 outperforms MiniLM on T1 and T6, and bootstrap intervals over seeds 1--2
 ($n=2000$) do not overlap (T1 MRR 0.415 against 0.375; T6 0.541 against
 0.470). The dense model is strongest on subject area (T8, 0.952 against
-0.895). On tactic prediction neither method is reliably ahead (T2 MRR 0.268
-against 0.305, with overlapping intervals), and absolute scores remain low
-for both (T2 and T3 MRR at most 0.31). The frequency prior reaches MRR 0.21
-and R@1 0.175 on T2, close to BM25 at rank one, but its recall is flat in $k$
-(0.21 to 0.23) while that of BM25 and MiniLM rises to 0.43--0.44, so the
-difference between methods lies in ranking depth. ReProver attains the
-highest T1 score (MRR 0.602); this compares systems rather than retrievers
-alone, since its candidates carried statement text for 26.2\% of mentions. On
-T8 it reaches 0.799, above chance but below both BM25 and MiniLM.
+0.895), a coarser, topic-level judgement that rewards general similarity
+over exact wording. On tactic prediction neither method is reliably ahead
+(T2 MRR 0.268 against 0.305, with overlapping intervals), and absolute
+scores remain low for both (T2 and T3 MRR at most 0.31). The frequency
+prior reaches MRR 0.21 and R@1 0.175 on T2, close to BM25 at rank one, but
+its recall is flat in $k$ (0.21 to 0.23) while that of BM25 and MiniLM
+rises to 0.43--0.44, so the difference between methods lies in ranking
+depth rather than rank-one accuracy. ReProver attains the highest T1
+score (MRR 0.602); this compares systems rather than retrievers alone,
+since its candidates carried statement text for 26.2\% of mentions. On
+T8 it reaches 0.799, above chance but below both BM25 and MiniLM, as
+expected for a model specialised to a different task.
 
 \begin{table}[t]
 \centering
@@ -425,19 +458,38 @@ T8 & accuracy & 0.075 & 0.895 & \textbf{0.952} & 0.799 \\
 Renaming bound hypotheses does not change the meaning of a Lean state, so a
 representation of the state should be largely insensitive to it. T7 presents
 an anchor state and ten candidates, one of which is a renamed copy of the
-anchor, and asks the model to identify the copy. The nine negatives are
-renamed with the same scheme as the positive, so that no candidate is
-favoured by the anchor's original names. A variant in which only the
-positive is renamed makes it the least lexically similar candidate, and
-lexical methods then fall below chance by construction (\emph{legacy} in
-Table~\ref{tab:t7suite}); we do not use it.
+anchor, and asks the model to identify the copy (acc@1, chance $=0.099$).
+The nine negatives are renamed with the same scheme as the positive, so that
+no candidate is favoured by the anchor's original names. A variant in which
+only the positive is renamed makes it the least lexically similar candidate
+by construction, and lexical methods then fall below chance for reasons
+unrelated to actual renaming sensitivity (\emph{legacy} in
+Table~\ref{tab:t7suite}, shown only to illustrate the flaw); we do not use
+it for comparison. The matched variants rename positive and negatives alike,
+either to canonical names ($v_0, v_1, \ldots$) or to independent random
+identifiers (\emph{fresh}), the latter checking whether a method depends on
+the canonical scheme specifically rather than on renaming-invariance in
+general.
 
 Under matched renaming, MiniLM falls from 0.985 on an unchanged copy to
 0.738 with canonical names and to 0.464 with independent random names,
-which are names that carry no mathematical content. BM25 reaches 0.514 in
-both conditions. Sensitivity to renaming is therefore measurable and differs
-between methods, and the probe provides a controlled check that retrieval
+below BM25: part of MiniLM's apparent strength rests on familiar variable
+names rather than on the state's meaning. BM25 reaches 0.514 in both
+matched conditions, unaffected by which naming scheme is used, since a
+purely lexical method has no notion of familiar versus unfamiliar names.
+Sensitivity to renaming is therefore measurable and differs between
+methods, and the probe provides a controlled check that retrieval
 benchmarks for formal mathematics do not usually include.
+
+We also ran ReProver, the one method in Table~\ref{tab:psebresults} trained
+specifically on Lean states, on all four conditions. It is the strongest
+method throughout and degrades least: 1.000 on an unchanged copy, 0.758
+with canonical renaming, and 0.558 with fresh random names, against
+MiniLM's 0.464 in the same condition. Domain training on Lean states, not
+sentence-embedding pretraining in general, is what gives a method some
+robustness to superficial renaming, though ReProver's own score still falls
+by close to half between noop and fresh, so the robustness is partial, not
+complete.
 
 \begin{table}[t]
 \centering
@@ -446,17 +498,18 @@ benchmarks for formal mathematics do not usually include.
 \emph{noop}: the positive is the anchor. \emph{legacy}: only the positive is
 renamed. \emph{canon} and \emph{fresh}: positive and negatives are all
 renamed, to $v_0, v_1, \ldots$ or to independent random identifiers.
-BM25's noop score reflects length normalisation of short hard negatives.}
+BM25's noop score reflects length normalisation of short hard negatives.
+ReProver is the Lean-trained retriever of Table~\ref{tab:psebresults}.}
 \label{tab:t7suite}
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
 \rowcolor{tablehead}
-Condition & Random & BM25 & MiniLM \\
+Condition & Random & BM25 & MiniLM & ReProver \\
 \midrule
-noop & 0.099 & 0.645 & 0.985 \\
-legacy & 0.099 & 0.078 & 0.108 \\
-matched, canon & 0.099 & 0.514 & 0.738 \\
-matched, fresh & 0.099 & 0.514 & 0.464 \\
+noop & 0.099 & 0.645 & 0.985 & 1.000 \\
+legacy & 0.099 & 0.078 & 0.108 & 0.347 \\
+matched, canon & 0.099 & 0.514 & 0.738 & 0.758 \\
+matched, fresh & 0.099 & 0.514 & 0.464 & 0.558 \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,0 +1,26 @@
+{
+  "config": {
+    "model": "kaiyuy/leandojo-lean4-retriever-byt5-small",
+    "device": "mps",
+    "dtype": "torch.float32",
+    "batch": 16,
+    "max_len": 512,
+    "sample": 0,
+    "seed": 0,
+    "tasks": [
+      "t8"
+    ],
+    "readout": "masked mean-pool + L2 norm, cosine"
+  },
+  "results": {
+    "t8": {
+      "reprover": {
+        "n_train": 5127,
+        "n_test": 1291,
+        "accuracy": 0.7986057319907048
+      },
+      "_elapsed_s": 340.4
+    }
+  },
+  "_total_elapsed_s": 340.4
+}

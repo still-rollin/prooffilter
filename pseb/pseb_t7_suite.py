@@ -140,6 +140,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--methods", default="random,bm25,minilm")
     ap.add_argument("--out", default="t7_suite.json")
+    ap.add_argument("--dump-dir", default=None,
+                    help="write each condition as <name>.jsonl (anchor, "
+                         "positive, negatives) so other scripts can score "
+                         "it without the raw trace")
+    ap.add_argument("--dump-only", action="store_true",
+                    help="build and dump the conditions, skip baselines")
     a = ap.parse_args()
 
     methods = [m for m in a.methods.split(",") if m]
@@ -158,6 +164,17 @@ def main():
     print("steps %d, test steps %d" % (len(steps), len(test_idx)), flush=True)
 
     conds = build_conditions(steps, raws, test_idx, a.n, a.seed)
+    if a.dump_dir:
+        os.makedirs(a.dump_dir, exist_ok=True)
+        for name, items in conds.items():
+            with open(os.path.join(a.dump_dir, name + ".jsonl"), "w",
+                      encoding="utf-8") as f:
+                for it in items:
+                    f.write(json.dumps({"task": "t7", "condition": name, **it},
+                                       ensure_ascii=False) + "\n")
+        print("dumped %d conditions to %s" % (len(conds), a.dump_dir), flush=True)
+    if a.dump_only:
+        return
     out = {"config": {"n": a.n, "seed": a.seed, "methods": methods}, "results": {}}
     for name, items in conds.items():
         res = B.run_task("t7", items, methods, a.seed)

@@ -365,6 +365,13 @@ def build_all(records, outdir, seed=0):
     for n, (tid, fn) in enumerate(BUILDERS.items()):
         rng = random.Random(seed * 100 + n)
         items = fn(prep, test_idx, rng)
+        # Builders emit positives + distractors; shuffle so a candidate's
+        # position carries no label information. A separate stream leaves
+        # the builders' sampling, and so every item's content, unchanged.
+        order_rng = random.Random("pseb-order-%d-%s" % (seed, tid))
+        for it in items:
+            if "candidates" in it:
+                order_rng.shuffle(it["candidates"])
         path = os.path.join(outdir, f"{tid}.jsonl")
         with open(path, "w", encoding="utf-8") as f:
             for it in items:

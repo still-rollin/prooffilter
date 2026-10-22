@@ -35,7 +35,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pseb_baselines import evaluate_ranking
+from pseb_baselines import evaluate_ranking, rank_by_score
 
 MODEL_ID = "kaiyuy/leandojo-lean4-retriever-byt5-small"
 MAX_LEN = 512
@@ -142,9 +142,9 @@ def main():
               flush=True)
 
     retr = ReProverRetriever()
-    import numpy as np
 
     results = {"rr": [], "r1": [], "r5": [], "r10": []}
+    tie_rng = random.Random("pseb-ties-%d" % args.seed)
     t0 = time.time()
     for it in items:
         q = it["query"]
@@ -154,7 +154,7 @@ def main():
         qv = retr.embed([q])[0]
         cv = retr.embed(texts)
         sims = cv @ qv
-        order = np.argsort(-sims, kind="stable").tolist()
+        order = rank_by_score(sims.tolist(), tie_rng)
         ranked = [cands[i] for i in order]
         rr, r_at = evaluate_ranking(ranked, positives)
         results["rr"].append(rr)

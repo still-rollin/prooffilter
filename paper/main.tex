@@ -382,8 +382,8 @@ and 30 of 6,418 statements (0.47\%).
 \label{sec:psebbaselines}
 We evaluate BM25 \cite{robertson2009bm25}, all-MiniLM-L6-v2
 \cite{wang2020minilm}, the ReProver retriever of LeanDojo
-\cite{yang2023leandojo} (applied to T1 only, the one task whose candidates
-are premises), and a train-frequency prior. T6 accuracy is a lower bound,
+\cite{yang2023leandojo} (applied to T1, whose candidates are premises, and to
+T8 as a nearest-neighbour area classifier), and a train-frequency prior. T6 accuracy is a lower bound,
 since a sampled negative may also apply at the state.
 
 Lexical matching is strongest where the target is an exact name. BM25
@@ -397,7 +397,8 @@ and R@1 0.175 on T2, close to BM25 at rank one, but its recall is flat in $k$
 (0.21 to 0.23) while that of BM25 and MiniLM rises to 0.43--0.44, so the
 difference between methods lies in ranking depth. ReProver attains the
 highest T1 score (MRR 0.602); this compares systems rather than retrievers
-alone, since its candidates carried statement text for 26.2\% of mentions.
+alone, since its candidates carried statement text for 26.2\% of mentions. On
+T8 it reaches 0.799, above chance but below both BM25 and MiniLM.
 
 \begin{table}[t]
 \centering
@@ -414,7 +415,7 @@ T1 & MRR & 0.070 & 0.417 & 0.361 & \textbf{0.602} \\
 T2 & MRR & 0.052 & 0.268 & \textbf{0.301} & --- \\
 T3 & MRR & 0.049 & 0.275 & \textbf{0.289} & --- \\
 T6 & acc@1 & 0.187 & \textbf{0.569} & 0.485 & --- \\
-T8 & accuracy & 0.075 & 0.895 & \textbf{0.952} & --- \\
+T8 & accuracy & 0.075 & 0.895 & \textbf{0.952} & 0.799 \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,0 +1,46 @@
+{
+  "config": {
+    "model": "kaiyuy/leandojo-lean4-retriever-byt5-small",
+    "device": "cuda",
+    "dtype": "torch.bfloat16",
+    "batch": 128,
+    "max_len": 512,
+    "sample": 1000,
+    "seed": 0,
+    "tasks": [
+      "t7",
+      "t8"
+    ],
+    "readout": "masked mean-pool + L2 norm, cosine"
+  },
+  "results": {
+    "t7": {
+      "legacy": {
+        "n_queries": 1000,
+        "accuracy@1": 0.347
+      },
+      "neutral_canon": {
+        "n_queries": 1000,
+        "accuracy@1": 0.758
+      },
+      "neutral_fresh": {
+        "n_queries": 1000,
+        "accuracy@1": 0.558
+      },
+      "noop": {
+        "n_queries": 1000,
+        "accuracy@1": 1.0
+      },
+      "_elapsed_s": 100.6
+    },
+    "t8": {
+      "reprover": {
+        "n_train": 791,
+        "n_test": 209,
+        "accuracy": 0.6267942583732058
+      },
+      "_elapsed_s": 1.2
+    }
+  },
+  "_total_elapsed_s": 101.8
+}

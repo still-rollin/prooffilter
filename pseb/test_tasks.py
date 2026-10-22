@@ -48,6 +48,15 @@ t3 = load("t3")
 check("t3 query has before+after",
       all(set(i["query"]) == {"before", "after"} for i in t3))
 
+# 1b. candidate position carries no label information (regression: builders
+# used to emit positives first, which tie-breaking by index then rewarded)
+ranked_tasks = [t for t in ("t1", "t2", "t3", "t4") if load(t)]
+first_is_pos = [i["candidates"][0] in set(i["positives"])
+                for t in ranked_tasks for i in load(t)]
+check("candidates shuffled",
+      first_is_pos and sum(first_is_pos) / len(first_is_pos) < 0.5,
+      f"positive first in {sum(first_is_pos)}/{len(first_is_pos)}")
+
 # 2. t4 positives really share the query's canonical hash
 prep = prepare(recs)
 bh_of = {}

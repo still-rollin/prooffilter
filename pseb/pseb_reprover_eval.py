@@ -48,7 +48,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pseb_baselines import (candidates_of, evaluate_ranking, group_t6,
-                            load_items, query_text)
+                            load_items, query_text, rank_by_score)
 from pseb_t8_baseline import load_t8, stratified_split
 
 MODEL_ID = "kaiyuy/leandojo-lean4-retriever-byt5-small"
@@ -119,9 +119,9 @@ class Encoder:
         return out, {t: i for i, t in enumerate(uniq)}
 
 
-def score_ranking(task, items, enc):
+def score_ranking(task, items, enc, seed=0):
     """Rank every item's candidates with the retriever; return a summary."""
-    import numpy as np
+    tie_rng = random.Random("pseb-ties-%d" % seed)
     prepared, texts = [], []
     for it in items:
         q = query_text(task, it)
@@ -134,7 +134,7 @@ def score_ranking(task, items, enc):
     for q, cands, positives in prepared:
         qv = emb[index[q]]
         cv = emb[[index[c] for c in cands]]
-        order = np.argsort(-(cv @ qv), kind="stable").tolist()
+        order = rank_by_score((cv @ qv).tolist(), tie_rng)
         rr, r_at = evaluate_ranking([cands[i] for i in order], positives)
         res["rr"].append(rr)
         res["r1"].append(r_at[1])
@@ -203,13 +203,13 @@ def main():
                                                           "*.jsonl"))):
                     name = os.path.splitext(os.path.basename(path))[0]
                     items = load_items(path, args.sample, args.seed)
-                    res[name] = score_ranking("t7", items, enc)
+                    res[name] = score_ranking("t7", items, enc, args.seed)
                     print("  t7/%s acc@1=%.3f" % (name,
                           res[name]["accuracy@1"]), flush=True)
             else:
                 items = load_items(os.path.join(args.tasks_dir, "t7.jsonl"),
                                    args.sample, args.seed)
-                res["released"] = score_ranking("t7", items, enc)
+                res["released"] = score_ranking("t7", items, enc, args.seed)
                 print("  t7/released acc@1=%.3f"
                       % res["released"]["accuracy@1"], flush=True)
         elif task in ("t2", "t3", "t6"):
@@ -220,7 +220,7 @@ def main():
                     items = random.Random(args.seed).sample(items, args.sample)
             else:
                 items = load_items(path, args.sample, args.seed)
-            res = {"reprover": score_ranking(task, items, enc)}
+            res = {"reprover": score_ranking(task, items, enc, args.seed)}
             print("  %s %s" % (task, res["reprover"]), flush=True)
         else:
             sys.exit("unsupported task %r (use t2, t3, t6, t7, t8)" % task)

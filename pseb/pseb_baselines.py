@@ -110,13 +110,10 @@ class MiniLM:
         import numpy as np
         return np.array([self._cache[t] for t in texts])
 
-    def rank(self, query, candidates):
-        import numpy as np
+    def scores(self, query, candidates):
         qv = self.embed([query])[0]
         cv = self.embed(candidates)
-        sims = cv @ qv
-        order = np.argsort(-sims, kind="stable")
-        return order.tolist()
+        return (cv @ qv).tolist()
 
 
 # ---------------------------------------------------------------- task plumbing
@@ -171,6 +168,18 @@ def group_t6(items):
     return out
 
 
+def rank_by_score(scores, rng):
+    """Best-first candidate indices, with ties broken uniformly at random.
+
+    Task items list positives before distractors (and candidates_of puts the
+    T6/T7 positive first), so breaking ties by candidate index would hand
+    every tie to a positive. That inflates any scorer with coarse scores:
+    a BM25 or frequency score of 0 ties with many distractors.
+    """
+    keys = [rng.random() for _ in scores]
+    return sorted(range(len(scores)), key=lambda i: (-scores[i], keys[i]))
+
+
 def evaluate_ranking(ranked_candidates, positives):
     """ranked_candidates: best-first list. Returns (rr, recall_at)."""
     pos = set(positives)
@@ -192,6 +201,8 @@ def evaluate_ranking(ranked_candidates, positives):
 
 def run_task(task, items, methods, seed, per_query=False, freq=None):
     rng = random.Random(seed)
+    # separate stream so tie-breaking leaves the random baseline unchanged
+    tie_rng = random.Random("pseb-ties-%d" % seed)
     # per-task candidate universe for BM25 idf
     all_cands = []
     for it in items:
@@ -221,15 +232,14 @@ def run_task(task, items, methods, seed, per_query=False, freq=None):
             elif m == "bm25":
                 idxs = [cand_index[c] for c in cands]
                 scores = [bm25.score(q, i) for i in idxs]
-                order = sorted(range(len(cands)),
-                               key=lambda i: (-scores[i], i))
+                order = rank_by_score(scores, tie_rng)
             elif m == "minilm":
-                order = minilm.rank(q, cands)
+                order = rank_by_score(minilm.scores(q, cands), tie_rng)
             elif m == "freqprior":
                 # train-frequency prior (t2/t3 only): rank candidates by
                 # descending train count; unseen tactics sink to the end
-                order = sorted(range(len(cands)),
-                               key=lambda i: (-freq.get(cands[i], 0), i))
+                order = rank_by_score([freq.get(c, 0) for c in cands],
+                                      tie_rng)
             ranked = [cands[i] for i in order]
             rr, r_at = evaluate_ranking(ranked, positives)
             results[m]["rr"].append(rr)

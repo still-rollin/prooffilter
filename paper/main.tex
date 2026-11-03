@@ -79,9 +79,10 @@ benchmarks. Second, we present PSEB, a kernel-free benchmark of six
 retrieval tasks over 303,870 Mathlib proof steps, together with a
 measurement of its labels: mined premise labels reach a precision of 0.954
 against gold annotations, and train--test leakage is 0.03\% under a file
-split. Baselines show lexical retrieval leading on exact-name tasks, and a
-renaming probe separates methods by their sensitivity to meaning-preserving
-variation. Code and data are released.
+split. Baselines show a small dense model ahead of lexical retrieval at the
+top of the ranking, with lexical retrieval ahead only in recall depth on
+premise names, and a renaming probe separates methods by their sensitivity
+to meaning-preserving variation. Code and data are released.
 
 \keywords{Formal theorem proving \and Lean \and Tactic selection \and Benchmark \and Retrieval}
 \end{abstract}
@@ -414,20 +415,27 @@ pretrained dense embedding model; the ReProver retriever from LeanDojo
 \cite{yang2023leandojo}, trained specifically for premise selection (run
 on T1, and on T8 as a nearest-neighbour classifier); and a
 train-frequency prior that ignores the state entirely. T6 accuracy is a
-lower bound, since a sampled negative may also apply at the state.
+lower bound, since a sampled negative may also apply at the state. Ties in
+a method's scores are broken uniformly at random. Breaking them by
+candidate position instead, as an earlier version of our harness did,
+hands every tie to a gold candidate, since gold candidates were listed
+first; this inflated BM25, whose scores are often exactly zero, from 0.30
+to 0.42 MRR on T1.
 
-Lexical matching is strongest where the target is an exact name. BM25
-outperforms MiniLM on T1 and T6, and bootstrap intervals over seeds 1--2
-($n=2000$) do not overlap (T1 MRR 0.415 against 0.375; T6 0.541 against
-0.470). The dense model is strongest on subject area (T8, 0.952 against
-0.895), a coarser, topic-level judgement that rewards general similarity
-over exact wording. On tactic prediction neither method is reliably ahead
-(T2 MRR 0.268 against 0.305, with overlapping intervals), and absolute
-scores remain low for both (T2 and T3 MRR at most 0.31). The frequency
-prior reaches MRR 0.21 and R@1 0.175 on T2, close to BM25 at rank one, but
-its recall is flat in $k$ (0.21 to 0.23) while that of BM25 and MiniLM
-rises to 0.43--0.44, so the difference between methods lies in ranking
-depth rather than rank-one accuracy. ReProver attains the highest T1
+With ties broken fairly, the dense model leads at the top of the ranking.
+Over seeds 1--2 ($n=2000$), MiniLM is ahead of BM25 on T1 (MRR 0.375
+against 0.310) and on T2 (0.305 against 0.260), with non-overlapping 95\%
+bootstrap intervals in both cases, while on T6 the two are
+indistinguishable (0.470 against 0.482, overlapping intervals). Lexical
+matching keeps an advantage only in depth on premise names: BM25's T1
+recall@10 is 0.535 against MiniLM's 0.480. The dense model is also
+strongest on subject area (T8, 0.952 against 0.895), a coarser,
+topic-level judgement that rewards general similarity over exact wording.
+Absolute scores on tactic prediction remain low for both (T2 and T3 MRR at
+most 0.31). The frequency prior reaches MRR 0.20 and R@1 0.171 on T2,
+close to BM25 at rank one (0.164), but its recall is flat in $k$ (0.17 to
+0.21) while that of BM25 and MiniLM rises to 0.42--0.43, so the frequency
+prior's competitiveness is confined to rank one. ReProver attains the highest T1
 score (MRR 0.602); this compares systems rather than retrievers alone,
 since its candidates carried statement text for 26.2\% of mentions. On
 T8 it reaches 0.799, above chance but below both BM25 and MiniLM, as
@@ -436,18 +444,19 @@ expected for a model specialised to a different task.
 \begin{table}[t]
 \centering
 \small
-\caption{PSEB baselines, seed 0, $n=1000$. Best non-system result in bold.}
+\caption{PSEB baselines, seed 0, $n=1000$, ties broken at random. Best
+result per row in bold.}
 \label{tab:psebresults}
 \begin{tabular}{llcccc}
 \toprule
 \rowcolor{tablehead}
 Task & Metric & Random & BM25 & MiniLM & ReProver \\
 \midrule
-T1 & MRR & 0.070 & 0.417 & 0.361 & \textbf{0.602} \\
-   & R@10 & 0.087 & \textbf{0.864} & 0.480 & 0.711 \\
-T2 & MRR & 0.052 & 0.268 & \textbf{0.301} & --- \\
-T3 & MRR & 0.049 & 0.275 & \textbf{0.289} & --- \\
-T6 & acc@1 & 0.187 & \textbf{0.569} & 0.485 & --- \\
+T1 & MRR & 0.082 & 0.302 & 0.361 & \textbf{0.602} \\
+   & R@10 & 0.097 & 0.535 & 0.480 & \textbf{0.711} \\
+T2 & MRR & 0.049 & 0.260 & \textbf{0.301} & --- \\
+T3 & MRR & 0.054 & 0.269 & \textbf{0.289} & --- \\
+T6 & acc@1 & 0.187 & \textbf{0.522} & 0.485 & --- \\
 T8 & accuracy & 0.075 & 0.895 & \textbf{0.952} & 0.799 \\
 \bottomrule
 \end{tabular}
@@ -471,10 +480,10 @@ identifiers (\emph{fresh}), the latter checking whether a method depends on
 the canonical scheme specifically rather than on renaming-invariance in
 general.
 
-Under matched renaming, MiniLM falls from 0.985 on an unchanged copy to
-0.738 with canonical names and to 0.464 with independent random names,
+Under matched renaming, MiniLM falls from 0.928 on an unchanged copy to
+0.694 with canonical names and to 0.464 with independent random names,
 below BM25: part of MiniLM's apparent strength rests on familiar variable
-names rather than on the state's meaning. BM25 reaches 0.514 in both
+names rather than on the state's meaning. BM25 reaches 0.498 in both
 matched conditions, unaffected by which naming scheme is used, since a
 purely lexical method has no notion of familiar versus unfamiliar names.
 Sensitivity to renaming is therefore measurable and differs between
@@ -482,14 +491,14 @@ methods, and the probe provides a controlled check that retrieval
 benchmarks for formal mathematics do not usually include.
 
 We also ran ReProver, the one method in Table~\ref{tab:psebresults} trained
-specifically on Lean states, on all four conditions. It is the strongest
-method throughout and degrades least: 1.000 on an unchanged copy, 0.758
-with canonical renaming, and 0.558 with fresh random names, against
-MiniLM's 0.464 in the same condition. Domain training on Lean states, not
-sentence-embedding pretraining in general, is what gives a method some
-robustness to superficial renaming, though ReProver's own score still falls
-by close to half between noop and fresh, so the robustness is partial, not
-complete.
+specifically on Lean states, on all four conditions. Under fresh random
+names it reaches 0.558, against MiniLM's 0.464 in the same condition, and
+it is also strongest under the legacy variant (0.347). Domain training on
+Lean states, not sentence-embedding pretraining in general, is what gives
+a method some robustness to superficial renaming, though the fresh score
+remains far below an unchanged copy, so the robustness is partial, not
+complete. ReProver's noop and canonical scores are being re-measured
+(Table~\ref{tab:t7suite}).
 
 \begin{table}[t]
 \centering
@@ -499,17 +508,22 @@ complete.
 renamed. \emph{canon} and \emph{fresh}: positive and negatives are all
 renamed, to $v_0, v_1, \ldots$ or to independent random identifiers.
 BM25's noop score reflects length normalisation of short hard negatives.
-ReProver is the Lean-trained retriever of Table~\ref{tab:psebresults}.}
+ReProver is the Lean-trained retriever of Table~\ref{tab:psebresults}.
+Ties are broken at random. $^\dagger$Pending re-measurement: the earlier
+run gave exact score ties to the positive, and in 132 (noop) and 124
+(canon) of 1,000 items a negative is identical to the positive within
+ReProver's 512-byte input window, because truncation cuts off the goal of
+long states.}
 \label{tab:t7suite}
 \begin{tabular}{lcccc}
 \toprule
 \rowcolor{tablehead}
 Condition & Random & BM25 & MiniLM & ReProver \\
 \midrule
-noop & 0.099 & 0.645 & 0.985 & 1.000 \\
+noop & 0.099 & 0.631 & 0.928 & ---$^\dagger$ \\
 legacy & 0.099 & 0.078 & 0.108 & 0.347 \\
-matched, canon & 0.099 & 0.514 & 0.738 & 0.758 \\
-matched, fresh & 0.099 & 0.514 & 0.464 & 0.558 \\
+matched, canon & 0.099 & 0.498 & 0.694 & ---$^\dagger$ \\
+matched, fresh & 0.099 & 0.498 & 0.464 & 0.558 \\
 \bottomrule
 \end{tabular}
 \end{table}

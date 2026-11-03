@@ -9,7 +9,8 @@
       "minilm"
     ],
     "sample": 1000,
-    "seed": 0
+    "seed": 0,
+    "freq_file": null
   },
   "results": {
     "t6": {
@@ -19,13 +20,13 @@
       },
       "bm25": {
         "n_queries": 1000,
-        "accuracy@1": 0.569
+        "accuracy@1": 0.522
       },
       "minilm": {
         "n_queries": 1000,
         "accuracy@1": 0.485
       },
-      "_elapsed_s": 43.2
+      "_elapsed_s": 21.5
     }
   }
 }

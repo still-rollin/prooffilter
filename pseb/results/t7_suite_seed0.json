@@ -16,13 +16,13 @@
       },
       "bm25": {
         "n_queries": 1000,
-        "accuracy@1": 0.645
+        "accuracy@1": 0.631
       },
       "minilm": {
         "n_queries": 1000,
-        "accuracy@1": 0.985
+        "accuracy@1": 0.928
       },
-      "_elapsed_s": 74.2
+      "_elapsed_s": 42.2
     },
     "legacy": {
       "random": {
@@ -37,7 +37,7 @@
         "n_queries": 1000,
         "accuracy@1": 0.108
       },
-      "_elapsed_s": 73.0
+      "_elapsed_s": 67.9
     },
     "neutral_canon": {
       "random": {
@@ -46,13 +46,13 @@
       },
       "bm25": {
         "n_queries": 1000,
-        "accuracy@1": 0.514
+        "accuracy@1": 0.498
       },
       "minilm": {
         "n_queries": 1000,
-        "accuracy@1": 0.738
+        "accuracy@1": 0.694
       },
-      "_elapsed_s": 72.0
+      "_elapsed_s": 62.5
     },
     "neutral_fresh": {
       "random": {
@@ -61,13 +61,13 @@
       },
       "bm25": {
         "n_queries": 1000,
-        "accuracy@1": 0.514
+        "accuracy@1": 0.498
       },
       "minilm": {
         "n_queries": 1000,
         "accuracy@1": 0.464
       },
-      "_elapsed_s": 95.0
+      "_elapsed_s": 69.3
     }
   }
 }

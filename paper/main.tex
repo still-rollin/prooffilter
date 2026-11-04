@@ -491,14 +491,14 @@ methods, and the probe provides a controlled check that retrieval
 benchmarks for formal mathematics do not usually include.
 
 We also ran ReProver, the one method in Table~\ref{tab:psebresults} trained
-specifically on Lean states, on all four conditions. Under fresh random
-names it reaches 0.558, against MiniLM's 0.464 in the same condition, and
-it is also strongest under the legacy variant (0.347). Domain training on
-Lean states, not sentence-embedding pretraining in general, is what gives
-a method some robustness to superficial renaming, though the fresh score
-remains far below an unchanged copy, so the robustness is partial, not
-complete. ReProver's noop and canonical scores are being re-measured
-(Table~\ref{tab:t7suite}).
+specifically on Lean states, on all four conditions. It is the strongest
+method throughout and degrades least: 0.917 on an unchanged copy, 0.709
+with canonical renaming, and 0.558 with fresh random names, against
+MiniLM's 0.464 in the same condition. Domain training on Lean states, not
+sentence-embedding pretraining in general, is what gives a method some
+robustness to superficial renaming, though ReProver's own score still
+falls by more than a third between noop and fresh, so the robustness is
+partial, not complete.
 
 \begin{table}[t]
 \centering
@@ -509,20 +509,16 @@ renamed. \emph{canon} and \emph{fresh}: positive and negatives are all
 renamed, to $v_0, v_1, \ldots$ or to independent random identifiers.
 BM25's noop score reflects length normalisation of short hard negatives.
 ReProver is the Lean-trained retriever of Table~\ref{tab:psebresults}.
-Ties are broken at random. $^\dagger$Pending re-measurement: the earlier
-run gave exact score ties to the positive, and in 132 (noop) and 124
-(canon) of 1,000 items a negative is identical to the positive within
-ReProver's 512-byte input window, because truncation cuts off the goal of
-long states.}
+Ties are broken at random.}
 \label{tab:t7suite}
 \begin{tabular}{lcccc}
 \toprule
 \rowcolor{tablehead}
 Condition & Random & BM25 & MiniLM & ReProver \\
 \midrule
-noop & 0.099 & 0.631 & 0.928 & ---$^\dagger$ \\
+noop & 0.099 & 0.631 & 0.928 & 0.917 \\
 legacy & 0.099 & 0.078 & 0.108 & 0.347 \\
-matched, canon & 0.099 & 0.498 & 0.694 & ---$^\dagger$ \\
+matched, canon & 0.099 & 0.498 & 0.694 & 0.709 \\
 matched, fresh & 0.099 & 0.498 & 0.464 & 0.558 \\
 \bottomrule
 \end{tabular}

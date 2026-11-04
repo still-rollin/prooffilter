@@ -151,9 +151,15 @@ def score_ranking(task, items, enc, seed=0):
 def run_t8(tasks_dir, enc, seed, sample):
     import numpy as np
     items = load_t8(os.path.join(tasks_dir, "t8.jsonl"))
-    if sample and len(items) > sample:
-        items = random.Random(seed).sample(items, sample)
+    # Split first on the full set, exactly as pseb_t8_baseline.py does, then
+    # sample within each side. Sampling before the split would shrink or drop
+    # rare areas before stratified_split ever sees them, giving a different,
+    # non-comparable split.
     train, test = stratified_split(items, seed=seed)
+    if sample and len(train) > sample:
+        train = random.Random(seed).sample(train, sample)
+    if sample and len(test) > sample:
+        test = random.Random(seed).sample(test, sample)
     tr_s, tr_a = [s for s, _ in train], [a for _, a in train]
     te_s, te_a = [s for s, _ in test], [a for _, a in test]
     emb, index = enc.embed_unique(tr_s + te_s)

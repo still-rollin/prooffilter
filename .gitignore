@@ -1,0 +1,40 @@
+# Data files are ignored by default; the files listed at the end are tracked.
+*.json
+*.jsonl
+*.csv
+*.pth
+*.pkl
+checkpoints/
+
+# Python
+__pycache__/
+*.pyc
+v2env/
+venv/
+.env
+
+.DS_Store
+
+# Lean
+.lake/
+**/.lake/
+envs/algebra_subset/kernel_batch.lean
+
+# Tracked data, checkpoints, caches and results
+!models/*.json
+!models/*.pth
+!envs/algebra_subset/lake-manifest.json
+!data/lean_theorems.csv
+!data/minif2f_deepseek_proofs.json
+!backend/raw/mathlib_massive_all.json
+!datasets/deepseek/hard_negatives_deepseek_v3.json
+!datasets/deepseek/hard_negatives_deepseek_v4.json
+!datasets/mathlib/hard_negatives_family_v5.json
+!logs/*.json
+!pseb/results/*.json
+
+# PSEB build outputs
+pseb/tasks_full/
+pseb/tactic_freq.json
+pseb/pseb_sample_200.json
+pseb/pseb_trace_audit.json

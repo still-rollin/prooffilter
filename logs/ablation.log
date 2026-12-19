@@ -1,0 +1,24 @@
+v2env/lib/python3.11/site-packages/torch/nn/modules/transformer.py:482: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:15.)
+  elif do_mask_check and not torch._nested_tensor_from_mask_left_aligned(
+States: N=300 | model=models/massive_neural_filter_v9_v4.pth | seed=0
+  ... 50/300
+  ... 100/300
+  ... 150/300
+  ... 200/300
+  ... 250/300
+  ... 300/300
+
+config       | valid kept | invalid blocked | note
+------------------------------------------------------------------------
+guard_only   |   96.7%    |   73.0% ± 19.9   | keep = guard pass (no ranking)
+neural_only  |   30.0%    |   55.7% ±  8.2   | keep = top-4 by neural score
+lexical_only |   67.7%    |   54.6% ± 13.4   | keep = top-4 by rho
+full         |   88.7%    |   76.9% ± 14.6   | guard + neural*prior + CCP select
+
+Per-candidate stage latency (mean over all candidates):
+  guard    0.021 ms  (n=300)
+  encode   0.071 ms  (n=3000)
+  neural   4.468 ms  (n=3000)
+  lexical  0.006 ms  (n=3000)
+
+Wrote logs/ablate_pipeline_stages.json

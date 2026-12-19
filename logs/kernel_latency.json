@@ -1,0 +1,30 @@
+{
+  "config": {
+    "n_batches": 4,
+    "batch_size": 60,
+    "seed": 0,
+    "harness": "evals.kernel_verified_eval.run_batch",
+    "lean_project": "envs/algebra_subset"
+  },
+  "batch_times_s": [
+    7.406404540990479,
+    17.976222834011423,
+    6.448669666002388,
+    6.55793895800889
+  ],
+  "per_candidate_s": 0.15995514999588825,
+  "per_candidate_ms": 159.95514999588826,
+  "cold_single_s": [
+    5.400670624992927,
+    3.772713874990586,
+    3.4791646669909824
+  ],
+  "implied_speedup": {
+    "baseline_s": 4.798654499876648,
+    "filtered_s": 0.787720599983553,
+    "speedup": 6.091823039764149,
+    "filter_ms_per_candidate": 4.93,
+    "n_candidates": 30,
+    "n_selected": 4
+  }
+}

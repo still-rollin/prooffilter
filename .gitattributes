@@ -1,0 +1,2 @@
+models/*.pth filter=lfs diff=lfs merge=lfs -text
+backend/raw/mathlib_massive_all.json filter=lfs diff=lfs merge=lfs -text

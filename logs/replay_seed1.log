@@ -1,0 +1,82 @@
+[23:45:43] theorems=438 seed=1 configs=['baseline', 'symbolic_only', 'ccp_v5', 'ccp_v9', 'ccp_v9_v4']
+[23:45:44] oracle proofs passing the symbolic guard: 310/438 (failing idx: [0, 2, 3, 4, 5, 6, 10, 11, 12, 13])
+v2env/lib/python3.11/site-packages/torch/nn/modules/transformer.py:482: UserWarning: The operator 'aten::_nested_tensor_from_mask_left_aligned' is not currently supported on the MPS backend and will fall back to run on the CPU. This may have performance implications. (Triggered internally at /Users/runner/work/pytorch/pytorch/pytorch/aten/src/ATen/mps/MPSFallback.mm:15.)
+  elif do_mask_check and not torch._nested_tensor_from_mask_left_aligned(
+[23:48:50] kernel verdicts needed: 3933 (5269 cached)
+[23:49:39]   verified 60/3933
+[23:50:32]   verified 120/3933
+[23:51:05]   verified 180/3933
+[23:51:51]   verified 240/3933
+[23:52:23]   verified 300/3933
+[23:52:41]   verified 360/3933
+[23:53:08]   verified 420/3933
+[23:53:55]   verified 480/3933
+[23:54:29]   verified 540/3933
+[23:55:12]   verified 600/3933
+[23:55:53]   verified 660/3933
+[23:56:40]   verified 720/3933
+[23:57:06]   verified 780/3933
+[23:57:33]   verified 840/3933
+[23:58:15]   verified 900/3933
+[23:58:46]   verified 960/3933
+[23:59:14]   verified 1020/3933
+[23:59:46]   verified 1080/3933
+[00:00:15]   verified 1140/3933
+[00:00:57]   verified 1200/3933
+[00:01:23]   verified 1260/3933
+[00:02:04]   verified 1320/3933
+[00:02:46]   verified 1380/3933
+[00:03:34]   verified 1440/3933
+[00:04:24]   verified 1500/3933
+[00:12:14]   verified 1560/3933
+[00:12:50]   verified 1620/3933
+[00:13:08]   verified 1680/3933
+[00:14:09]   verified 1740/3933
+[00:14:38]   verified 1800/3933
+[00:15:02]   verified 1860/3933
+[00:15:34]   verified 1920/3933
+[00:16:10]   verified 1980/3933
+[00:16:38]   verified 2040/3933
+[00:16:55]   verified 2100/3933
+[00:17:21]   verified 2160/3933
+[00:17:42]   verified 2220/3933
+[00:18:15]   verified 2280/3933
+[00:33:15]   verified 2340/3933
+[00:34:37]   verified 2400/3933
+[00:35:07]   verified 2460/3933
+[00:35:14]   verified 2520/3933
+[00:35:37]   verified 2580/3933
+[00:35:59]   verified 2640/3933
+[00:36:16]   verified 2700/3933
+[00:36:31]   verified 2760/3933
+[00:37:08]   verified 2820/3933
+[00:37:40]   verified 2880/3933
+[00:38:14]   verified 2940/3933
+[00:38:33]   verified 3000/3933
+[00:39:17]   verified 3060/3933
+[00:39:36]   verified 3120/3933
+[00:39:55]   verified 3180/3933
+[00:40:14]   verified 3240/3933
+[00:40:34]   verified 3300/3933
+[00:41:00]   verified 3360/3933
+[00:41:42]   verified 3420/3933
+[00:41:57]   verified 3480/3933
+[00:42:13]   verified 3540/3933
+[00:42:36]   verified 3600/3933
+[00:42:58]   verified 3660/3933
+[00:43:26]   verified 3720/3933
+[00:44:14]   verified 3780/3933
+[00:44:36]   verified 3840/3933
+[00:45:06]   verified 3900/3933
+[00:45:20]   verified 3933/3933
+
+config         | kernel solve | gen recall | kernel calls/thm
+----------------------------------------------------------------------
+baseline       |  14.2%       |  13.7%     | 4.0
+symbolic_only  |  15.1%       |  15.1%     | 4.0
+ccp_v5         |  56.2%       |  64.6%     | 4.0
+ccp_v9         |   3.9%       |   3.4%     | 4.0
+ccp_v9_v4      |  51.1%       |  57.3%     | 4.0
+oracle         |  79.0%       | 100.0%     | 1.0
+
+oracle = DeepSeek proof verified directly (pool ceiling; also the kernel-harness sanity check)

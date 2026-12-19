@@ -1,0 +1,37 @@
+Loaded 1500 Correct Proof Steps for testing.
+
+============================================================
+  GUARD EVALUATION
+============================================================
+Evaluating 1500 VALID tactics (Real Proof Steps)...
+Evaluating 1500 INVALID tactics (Hallucinations & Mutations)...
+
+============================================================
+  TEST RESULTS
+============================================================
+VALID TACTICS (True Positives)
+  Total:    1500
+  Passed:   1394  (92.9%)
+  Rejected: 106  (7.1%)  <-- false rejections
+
+INVALID TACTICS (True Negatives) - Synthetically Corrupted
+  Total:    1500
+  Rejected: 1100  (73.3%)  <-- blocked by the guard
+  Passed:   400  (26.7%)  <-- left to the scorer
+
+  Rejection Breakdown by Synthetic Error Type:
+    syntax_trailing_at             47/47 blocked (100%)
+    mutation_duplicate_token       82/232 blocked (35%)
+    hallucination_exact            43/43 blocked (100%)
+    type_mismatch_constructor      2/51 blocked (4%)
+    mutation_junk_math             174/220 blocked (79%)
+    hallucination_simp             44/44 blocked (100%)
+    type_mismatch_or               55/57 blocked (96%)
+    mutation_trailing_at           223/223 blocked (100%)
+    mutation_hallucinated_ident    108/190 blocked (57%)
+    syntax_invalid_ident           45/45 blocked (100%)
+    syntax_unbalanced              50/50 blocked (100%)
+    hallucination_apply            0/71 blocked (0%)
+    syntax_empty_brackets          119/119 blocked (100%)
+    hallucination_rw               58/58 blocked (100%)
+    syntax_spam_length             50/50 blocked (100%)

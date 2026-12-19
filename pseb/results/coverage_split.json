@@ -1,0 +1,30 @@
+{
+  "config": {
+    "sample": 1000,
+    "seed": 0,
+    "tasks_dir": "tasks_full",
+    "trace": "../backend/raw/mathlib_massive_all.json"
+  },
+  "results": {
+    "n_queries": 1000,
+    "distinct_candidates": 18448,
+    "distinct_covered": 4841,
+    "distinct_positives": 1298,
+    "distinct_positives_covered": 345,
+    "distinct_distractors": 18441,
+    "distinct_distractors_covered": 4838,
+    "occ_positives_total": 1911,
+    "occ_positives_covered": 492,
+    "occ_positives_coverage": 0.25745682888540034,
+    "occ_distractors_total": 99000,
+    "occ_distractors_covered": 26068,
+    "occ_distractors_coverage": 0.26331313131313133,
+    "occ_all_coverage": 0.263202227705602,
+    "queries_all_positives_covered": 197,
+    "queries_no_positive_covered": 630,
+    "queries_all_candidates_covered": 0,
+    "distinct_all_coverage": 0.26241326973113616,
+    "distinct_positives_coverage": 0.2657935285053929,
+    "distinct_distractors_coverage": 0.2623501979285288
+  }
+}

@@ -1,0 +1,10 @@
+# Minimum versions. The environment used for the paper is in env_lock_2026-09-28.txt.
+torch>=2.1
+numpy>=1.24
+pandas>=2.0
+openai>=1.0
+tqdm>=4.64
+scikit-learn>=1.3
+# PSEB MiniLM and ReProver baselines
+sentence-transformers
+transformers

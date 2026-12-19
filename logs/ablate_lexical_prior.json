@@ -1,0 +1,62 @@
+{
+  "model": "models/massive_neural_filter_v9_v4.pth",
+  "n_theorems": 438,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "sweep": {
+    "0.0": {
+      "step1_mean": 78.6910197869102,
+      "step1_stdev": 0.9505324198475457,
+      "surv4_mean": 44.596651445966515,
+      "surv4_stdev": 1.078953339327079,
+      "seconds": 139.32061219215393
+    },
+    "0.5": {
+      "step1_mean": 87.5951293759513,
+      "step1_stdev": 0.6975001057771459,
+      "surv4_mean": 57.22983257229833,
+      "surv4_stdev": 1.1262289639991434,
+      "seconds": 166.85975790023804
+    },
+    "1.0": {
+      "step1_mean": 90.71537290715374,
+      "step1_stdev": 0.5745688306903158,
+      "surv4_mean": 62.861491628614914,
+      "surv4_stdev": 0.34875005288857375,
+      "seconds": 173.3976607322693
+    }
+  },
+  "gameability": {
+    "n": 60,
+    "lemma_name_copy": {
+      "mean_abs_boost_at_0.5": 0.2523990919565161,
+      "symbolic_guard_pass_rate": 1.0,
+      "outrank_gt_rate": {
+        "0.0": 0.1,
+        "0.5": 0.35,
+        "1.0": 0.55
+      }
+    },
+    "goal_echo_pure": {
+      "mean_abs_boost_at_0.5": 0.3504614954193433,
+      "symbolic_guard_pass_rate": 1.0,
+      "outrank_gt_rate": {
+        "0.0": 0.21666666666666667,
+        "0.5": 0.65,
+        "1.0": 0.8166666666666667
+      }
+    },
+    "goal_echo_sorry": {
+      "mean_abs_boost_at_0.5": 0.27615533925218616,
+      "symbolic_guard_pass_rate": 0.0,
+      "outrank_gt_rate": {
+        "0.0": 0.2833333333333333,
+        "0.5": 0.7666666666666667,
+        "1.0": 0.8833333333333333
+      }
+    }
+  }
+}

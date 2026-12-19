@@ -1,0 +1,27 @@
+{
+  "config": {
+    "methods": [
+      "random",
+      "knn-bm25",
+      "knn-minilm"
+    ],
+    "seed": 0,
+    "n_train": 5127,
+    "n_test": 1291
+  },
+  "results": {
+    "random": {
+      "n_test": 1291,
+      "accuracy": 0.07513555383423702
+    },
+    "knn-bm25": {
+      "n_test": 1291,
+      "accuracy": 0.895429899302866
+    },
+    "knn-minilm": {
+      "n_test": 1291,
+      "accuracy": 0.9519752130131681
+    }
+  },
+  "_elapsed_s": 30.2
+}

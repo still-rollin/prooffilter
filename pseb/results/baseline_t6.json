@@ -1,0 +1,32 @@
+{
+  "config": {
+    "tasks": [
+      "t6"
+    ],
+    "methods": [
+      "random",
+      "bm25",
+      "minilm"
+    ],
+    "sample": 1000,
+    "seed": 0,
+    "freq_file": null
+  },
+  "results": {
+    "t6": {
+      "random": {
+        "n_queries": 1000,
+        "accuracy@1": 0.187
+      },
+      "bm25": {
+        "n_queries": 1000,
+        "accuracy@1": 0.522
+      },
+      "minilm": {
+        "n_queries": 1000,
+        "accuracy@1": 0.485
+      },
+      "_elapsed_s": 21.5
+    }
+  }
+}

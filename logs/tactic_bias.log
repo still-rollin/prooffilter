@@ -1,0 +1,20 @@
+Diagnosing on 244 statements x 8 closers = 1952 pairs
+  scored 50/244 statements...
+  scored 100/244 statements...
+  scored 150/244 statements...
+  scored 200/244 statements...
+Submitting 1952 (statement, closer) pairs to the real Lean 4 kernel...
+
+tactic       top-1 share  solves mean s|solve mean s|fail
+----------------------------------------------------------
+linarith          97.1%      23        0.721       0.723
+omega              2.0%      30        0.689       0.687
+ring_nf            0.8%      27        0.691       0.684
+nlinarith          0.0%      27        0.625       0.623
+norm_num           0.0%      26        0.682       0.665
+simp               0.0%      17        0.645       0.657
+positivity         0.0%       0          nan       0.656
+aesop              0.0%      32        0.644       0.631
+
+positivity: top-1 on 0.0% of 244 statements, solves 0
+never top-1: ['nlinarith', 'norm_num', 'simp', 'positivity', 'aesop'] (solves: [27, 26, 17, 0, 32])

@@ -1,0 +1,10 @@
+Using device: mps
+
+Evaluation: N=1000, TAU=0.21
+
+Results: 4-layer cross-encoder vs 2-layer scorer
+
+| Metric | 2-layer scorer | 4-layer cross-encoder | Difference |
+| :--- | :--- | :--- | :--- |
+| Valid recall | 89.3% | 61.8% | -27.5 |
+| Hallucination block | 11.6% | 39.3% | +27.7 |

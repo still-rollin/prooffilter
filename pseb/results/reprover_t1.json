@@ -1,0 +1,23 @@
+{
+  "config": {
+    "model": "kaiyuy/leandojo-lean4-retriever-byt5-small",
+    "candidate_text": "tracestmt",
+    "sample": 1000,
+    "seed": 0,
+    "readout": "masked mean-pool + L2 norm, cosine",
+    "max_len": 512
+  },
+  "results": {
+    "t1": {
+      "reprover": {
+        "n_queries": 1000,
+        "mrr": 0.6018558992444167,
+        "recall@1": 0.3460116734572617,
+        "recall@5": 0.6103744143111794,
+        "recall@10": 0.7110369418979715,
+        "candidate_text": "tracestmt",
+        "_elapsed_s": 36243.0
+      }
+    }
+  }
+}
